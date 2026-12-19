@@ -22,8 +22,8 @@ export type Pool = {
 }
 
 export const pools: Pool[] = [
-  { symbol: 'USDT', name: 'Tether', network: 'Tron / Ethereum', apy: 6.5, lockDays: 0, min: 10, max: 50_000, status: 'active', color: '#26a17b', stable: true, gecko: 'tether', llama: { pool: 'f981a304-bb6c-45b8-b0c5-fd2f515ad23a', label: 'Aave v3 lending' } },
-  { symbol: 'USDC', name: 'USD Coin', network: 'Ethereum', apy: 5.8, lockDays: 0, min: 10, max: 50_000, status: 'active', color: '#2775ca', stable: true, gecko: 'usd-coin', llama: { pool: 'aa70268e-4b52-42bf-a116-608b370f9501', label: 'Aave v3 lending' } },
+  { symbol: 'USDT', name: 'Tether', network: 'Tron / Ethereum', apy: 6.5, lockDays: 0, min: 10, max: 50_000, status: 'active', color: '#26a17b', stable: true, gecko: 'tether', llama: { pool: 'f981a304-bb6c-45b8-b0c5-fd2f515ad23a', label: 'Aave v3 USDT' } },
+  { symbol: 'USDC', name: 'USD Coin', network: 'Ethereum', apy: 5.8, lockDays: 0, min: 10, max: 50_000, status: 'active', color: '#2775ca', stable: true, gecko: 'usd-coin', llama: { pool: 'aa70268e-4b52-42bf-a116-608b370f9501', label: 'Aave v3 USDC' } },
   { symbol: 'ETH', name: 'Ethereum', network: 'Ethereum', apy: 3.4, lockDays: 0, min: 50, max: 100_000, status: 'active', color: '#8c8cff', gecko: 'ethereum', llama: { pool: '747c1d2a-c668-4682-b9f9-296708a3dd90', label: 'Lido stETH' } },
   { symbol: 'SOL', name: 'Solana', network: 'Solana', apy: 7.1, lockDays: 3, min: 20, max: 50_000, status: 'active', color: '#14f195', gecko: 'solana', llama: { pool: '0e7d0722-9054-4907-8593-567b353c0900', label: 'Jito JitoSOL' } },
   { symbol: 'BNB', name: 'BNB', network: 'BNB Chain', apy: 2.6, lockDays: 7, min: 20, max: 50_000, status: 'active', color: '#f3ba2f', gecko: 'binancecoin', llama: { pool: '50bb5f69-85ea-4f70-81da-3661a1633fc4', label: 'Lista slisBNB' } },

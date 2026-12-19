@@ -17,7 +17,7 @@ import { pools as basePools, type Pool } from '../data/pools'
  * Anything that fails falls back to the estimate in src/data/pools.ts.
  */
 
-const CACHE_KEY = 'stakra-live-v1'
+const CACHE_KEY = 'stakra-live-v2'
 const CACHE_MS = 10 * 60 * 1000
 const REFRESH_MS = 5 * 60 * 1000
 const TIMEOUT_MS = 12_000
@@ -26,13 +26,16 @@ export type LivePool = Pool & {
   live: boolean // true when `apy` came from DefiLlama just now
   apySource?: string
   apyHistory?: number[] // last ~30 daily APY values
+  tvl?: number // USD currently staked in the source pool
+  tvlChange30d?: number // % change in TVL over ~30 days
+  tvlHistory?: number[] // last ~30 daily TVL values
   price?: number
   change24h?: number
 }
 
 type Snapshot = {
   at: number
-  apy: Record<string, { apy: number; history: number[] }>
+  apy: Record<string, { apy: number; history: number[]; tvl?: number; tvlHistory?: number[] }>
   price: Record<string, { usd: number; change: number }>
 }
 
@@ -60,7 +63,7 @@ async function getJson<T>(url: string): Promise<T> {
   }
 }
 
-type LlamaChart = { status: string; data: { timestamp: string; apy: number | null }[] }
+type LlamaChart = { status: string; data: { timestamp: string; apy: number | null; tvlUsd: number | null }[] }
 type GeckoPrices = Record<string, { usd: number; usd_24h_change?: number }>
 
 async function fetchSnapshot(prev?: Snapshot): Promise<Snapshot> {
@@ -80,7 +83,13 @@ async function fetchSnapshot(prev?: Snapshot): Promise<Snapshot> {
     if (r.status !== 'fulfilled') return
     const points = r.value.data.map((d) => d.apy).filter((v): v is number => typeof v === 'number')
     if (!points.length) return
-    snap.apy[withLlama[i].symbol] = { apy: points[points.length - 1], history: points.slice(-30) }
+    const tvls = r.value.data.map((d) => d.tvlUsd).filter((v): v is number => typeof v === 'number').slice(-31)
+    snap.apy[withLlama[i].symbol] = {
+      apy: points[points.length - 1],
+      history: points.slice(-30),
+      tvl: tvls[tvls.length - 1],
+      tvlHistory: tvls,
+    }
   })
 
   if (priceRes.status === 'fulfilled') {
@@ -160,6 +169,12 @@ export function LiveRatesProvider({ children }: { children: ReactNode }) {
         live: !!a,
         apySource: a ? p.llama?.label : undefined,
         apyHistory: a?.history,
+        tvl: a?.tvl,
+        tvlHistory: a?.tvlHistory,
+        tvlChange30d:
+          a?.tvlHistory && a.tvlHistory.length > 1 && a.tvlHistory[0] > 0
+            ? (a.tvlHistory[a.tvlHistory.length - 1] / a.tvlHistory[0] - 1) * 100
+            : undefined,
         price: q?.usd,
         change24h: q?.change,
       }

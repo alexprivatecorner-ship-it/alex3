@@ -42,7 +42,7 @@ The 3D code loads in separate chunks after the page text; the platform scene loa
 
 Coins without a DefiLlama pool keep the `apy` estimate in `pools.ts` and show EST. Results are cached for 10 minutes and refreshed every 5 minutes; if an API fails, the last good values or the estimates are used. To give another coin a live rate, find its pool on DefiLlama Yields and add `llama: { pool: '<id>', label: '<name>' }`.
 
-The leaderboard and the platform totals are still placeholders.
+The leaderboard ranks those same live pools by total staked (TVL), with 30-day change and trend, from the same DefiLlama responses (no extra requests). It does not rank individual wallets: that needs an on-chain indexer and a backend.
 
 ## Stack
 

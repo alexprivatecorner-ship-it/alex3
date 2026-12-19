@@ -25,7 +25,7 @@ export function TokenBadge({ pool, size = 'h-11 w-11 text-[10px]' }: { pool: Poo
 }
 
 /** Tiny line chart of the last ~30 days of APY. */
-function Sparkline({ values }: { values: number[] }) {
+export function Sparkline({ values, label = '30-day APY trend' }: { values: number[]; label?: string }) {
   if (values.length < 2) return null
   const min = Math.min(...values)
   const max = Math.max(...values)
@@ -33,7 +33,7 @@ function Sparkline({ values }: { values: number[] }) {
   const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${28 - ((v - min) / span) * 24}`).join(' ')
   const up = values[values.length - 1] >= values[0]
   return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-8 w-24" aria-label="30-day APY trend">
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-8 w-24" aria-label={label}>
       <polyline points={pts} fill="none" stroke={up ? '#f5b13d' : '#9a9a9a'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
     </svg>
   )

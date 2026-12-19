@@ -1,8 +1,8 @@
 import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
 import { useInView } from '../hooks/useInView'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion'
-import Pools, { TokenBadge } from './Pools'
-import { useLivePools } from '../live/rates'
+import Pools, { Sparkline, TokenBadge } from './Pools'
+import { timeAgo, useLivePools } from '../live/rates'
 
 // The 3D scenes (three.js and friends) load as separate files after the page
 // text, so the hero copy appears without waiting for them.
@@ -13,16 +13,6 @@ const PlatformCanvas = lazy(() => import('./PlatformCanvas'))
 /* Data (illustrative figures for the design, not live rates)          */
 /* ------------------------------------------------------------------ */
 
-const leaders = [
-  { addr: '0x7a3f…9c21', staked: 204_310, share: 4.8, rewards: 9_812.4 },
-  { addr: '0x1be0…44d7', staked: 168_920, share: 3.9, rewards: 8_105.77 },
-  { addr: '0x9c12…a0f3', staked: 131_450, share: 3.1, rewards: 6_330.12 },
-  { addr: '0x44aa…7e19', staked: 98_700, share: 2.3, rewards: 4_741.9 },
-  { addr: '0xd07e…11bc', staked: 76_240, share: 1.8, rewards: 3_662.05 },
-  { addr: '0x3f9b…c8e2', staked: 54_880, share: 1.3, rewards: 2_636.48 },
-  { addr: '0x82c4…5d60', staked: 38_150, share: 0.9, rewards: 1_832.6 },
-  { addr: '0x6e21…b9a4', staked: 12_670, share: 0.3, rewards: 608.82 },
-]
 
 
 const featureTabs = [
@@ -32,7 +22,7 @@ const featureTabs = [
     text: 'Rewards are calculated every block and paid out daily. Claim them to your wallet or auto-compound to grow your share of the pool.',
     cards: [
       { k: 'Payout', v: 'Every 24h' },
-      { k: 'Top APY', v: '14.6%' },
+      { k: 'Rates', v: 'Live, updated 5 min' },
       { k: 'Auto-compound', v: 'On / off' },
     ],
   },
@@ -319,30 +309,100 @@ function Platform() {
   )
 }
 
+/** $15.02B, $586.3M, $45.2K */
+function compactUsd(n: number) {
+  return '$' + new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 2 }).format(n)
+}
+
+type SortKey = 'tvl' | 'apy' | 'growth'
+
 function Leaderboard() {
+  const { pools, status, updatedAt } = useLivePools()
+  const [sort, setSort] = useState<SortKey>('tvl')
+
+  const rows = pools
+    .filter((p) => p.live && p.tvl)
+    .sort((a, b) =>
+      sort === 'apy' ? b.apy - a.apy : sort === 'growth' ? (b.tvlChange30d ?? -1e9) - (a.tvlChange30d ?? -1e9) : b.tvl! - a.tvl!,
+    )
+  const total = rows.reduce((sum, p) => sum + (p.tvl ?? 0), 0)
+  const top = rows.length ? rows.reduce((a, b) => (b.apy > a.apy ? b : a)) : undefined
+
+  const sortBtn = (key: SortKey, label: string) => (
+    <button
+      onClick={() => setSort(key)}
+      className={`hex px-5 py-2 text-xs font-bold transition ${
+        sort === key ? 'bg-accent text-ink' : 'bg-white/5 text-white/70 hover:bg-white/10'
+      }`}
+    >
+      {label}
+    </button>
+  )
+
   return (
     <section id="leaderboard" className="px-6 py-20">
       <Reveal className="panel mx-auto max-w-5xl rounded-[28px] px-5 py-10 md:px-12">
-        <SectionHeading sub="Top stakers this epoch, ranked by their share of the pool.">Leaderboard</SectionHeading>
+        <SectionHeading sub="The biggest staking pools behind our live rates, ranked by money staked. Live from DefiLlama.">
+          Leaderboard
+        </SectionHeading>
+
+        {/* Live totals */}
+        <div className="mb-8 grid grid-cols-3 gap-3 text-center">
+          {[
+            ['Staked in tracked pools', total ? compactUsd(total) : '—'],
+            ['Top live APY', top ? `${top.apy.toFixed(2)}%` : '—'],
+            ['Live pools', rows.length ? String(rows.length) : '—'],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-2xl bg-white/[0.03] px-3 py-4 ring-1 ring-white/5">
+              <div className="text-xl font-extrabold text-accent md:text-3xl">{v}</div>
+              <div className="mt-1 text-[11px] text-white/45 md:text-xs">{k}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex gap-2">
+            {sortBtn('tvl', 'Most staked')}
+            {sortBtn('apy', 'Highest APY')}
+            {sortBtn('growth', 'Fastest growing')}
+          </div>
+          <span className="font-mono text-[11px] text-white/45">
+            {status === 'loading'
+              ? 'Loading live data…'
+              : status === 'offline'
+                ? 'Live data unavailable right now'
+                : `Updated ${updatedAt ? timeAgo(updatedAt) : ''}`}
+          </span>
+        </div>
+
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left text-sm">
+          <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="text-xs text-white/45">
                 <th className="pb-4 font-medium">Rank</th>
-                <th className="pb-4 font-medium">Participant</th>
-                <th className="pb-4 font-medium">Staked</th>
-                <th className="pb-4 font-medium">% of Pool</th>
-                <th className="pb-4 text-right font-medium">Rewards</th>
+                <th className="pb-4 font-medium">Pool</th>
+                <th className="pb-4 font-medium">Total staked</th>
+                <th className="pb-4 font-medium">30d change</th>
+                <th className="pb-4 font-medium">30d trend</th>
+                <th className="pb-4 text-right font-medium">Live APY</th>
               </tr>
             </thead>
             <tbody>
-              {leaders.map((r, i) => (
+              {rows.length === 0 &&
+                Array.from({ length: 5 }, (_, i) => (
+                  <tr key={i} className="border-t border-white/[0.06]">
+                    <td colSpan={6} className="py-4">
+                      <div className={`h-5 rounded bg-white/[0.04] ${status === 'offline' ? '' : 'animate-pulse'}`} />
+                    </td>
+                  </tr>
+                ))}
+              {rows.map((p, i) => (
                 <motion.tr
-                  key={r.addr}
+                  key={p.symbol}
+                  layout
                   initial={{ opacity: 0, x: -16 }}
-                  whileInView={{ opacity: 1, x: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.05 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.04 }}
                   className="border-t border-white/[0.06] transition hover:bg-accent/[0.06]"
                 >
                   <td className="py-3.5">
@@ -354,18 +414,40 @@ function Leaderboard() {
                       {i + 1}
                     </span>
                   </td>
-                  <td className="py-3.5 font-mono text-white/85">{r.addr}</td>
-                  <td className="py-3.5">{r.staked.toLocaleString()} USDT</td>
-                  <td className="py-3.5 text-white/70">{r.share}%</td>
+                  <td className="py-3.5">
+                    <div className="flex items-center gap-3">
+                      <TokenBadge pool={p} size="h-8 w-8 text-[8px]" />
+                      <div>
+                        <div className="font-semibold">{p.apySource}</div>
+                        <div className="text-xs text-white/45">
+                          {p.name === p.network ? p.name : `${p.name} · ${p.network}`}
+                        </div>
+                      </div>
+                    </div>
+                  </td>
+                  <td className="py-3.5 font-semibold">{compactUsd(p.tvl!)}</td>
+                  <td
+                    className={`py-3.5 ${
+                      p.tvlChange30d === undefined ? 'text-white/40' : p.tvlChange30d >= 0 ? 'text-emerald-400' : 'text-rose-400'
+                    }`}
+                  >
+                    {p.tvlChange30d === undefined
+                      ? '—'
+                      : `${p.tvlChange30d >= 0 ? '▲' : '▼'} ${Math.abs(p.tvlChange30d).toFixed(1)}%`}
+                  </td>
+                  <td className="py-3.5">{p.tvlHistory && <Sparkline values={p.tvlHistory} label="30-day total staked trend" />}</td>
                   <td className="py-3.5 text-right font-semibold">
                     <Gem className="mr-2 align-middle" />
-                    {r.rewards.toLocaleString('en-US', { minimumFractionDigits: 2 })} USDT
+                    {p.apy.toFixed(2)}%
                   </td>
                 </motion.tr>
               ))}
             </tbody>
           </table>
         </div>
+        <p className="mt-6 text-center text-[11px] text-white/35">
+          Total staked = value locked in each source pool, in USD, so 30-day change includes coin price moves. Data: DefiLlama Yields.
+        </p>
       </Reveal>
     </section>
   )
