@@ -5,12 +5,14 @@ import { useControls } from 'leva'
 import gsap from 'gsap'
 import * as THREE from 'three'
 import { scrollState } from '../scroll'
+import Character from './Character'
 
-const TEAL = '#1fc7a8'
-const TEAL_LIGHT = '#43e6c6'
-const TEAL_DARK = '#0e6f63'
-const VIOLET = '#7c4dff'
-const GOLD = '#f6c343'
+const GRAPHITE = '#2a2a2f'
+const GRAPHITE_LIGHT = '#3b3b42'
+const BASE = '#1a1a1d'
+const GOLD_TILE = '#f5b13d'
+const GOLD = '#ffcf5a'
+const GLOW = '#ffb347'
 
 /* ------------------------------------------------------------------ */
 /* Isometric staking platform                                          */
@@ -18,18 +20,18 @@ const GOLD = '#f6c343'
 
 /** Tiles on top of the base slab: [x, z, height, color]. */
 const tiles: [number, number, number, string][] = [
-  [-1.5, -1.5, 0.25, TEAL],
-  [-0.5, -1.5, 0.15, TEAL_LIGHT],
-  [0.5, -1.5, 0.35, TEAL],
-  [1.5, -1.5, 0.2, VIOLET],
-  [-1.5, -0.5, 0.15, TEAL_LIGHT],
-  [1.5, -0.5, 0.3, TEAL_LIGHT],
-  [-1.5, 0.5, 0.4, VIOLET],
-  [1.5, 0.5, 0.15, TEAL],
-  [-1.5, 1.5, 0.2, TEAL],
-  [-0.5, 1.5, 0.3, TEAL_LIGHT],
-  [0.5, 1.5, 0.15, TEAL],
-  [1.5, 1.5, 0.25, TEAL_LIGHT],
+  [-1.5, -1.5, 0.25, GRAPHITE],
+  [-0.5, -1.5, 0.15, GRAPHITE_LIGHT],
+  [0.5, -1.5, 0.35, GRAPHITE],
+  [1.5, -1.5, 0.2, GOLD_TILE],
+  [-1.5, -0.5, 0.15, GRAPHITE_LIGHT],
+  [1.5, -0.5, 0.3, GRAPHITE_LIGHT],
+  [-1.5, 0.5, 0.4, GOLD_TILE],
+  [1.5, 0.5, 0.15, GRAPHITE],
+  [-1.5, 1.5, 0.2, GRAPHITE],
+  [-0.5, 1.5, 0.3, GRAPHITE_LIGHT],
+  [0.5, 1.5, 0.15, GRAPHITE],
+  [1.5, 1.5, 0.25, GRAPHITE_LIGHT],
 ]
 
 function CoinStack({ position, count }: { position: [number, number, number]; count: number }) {
@@ -64,7 +66,7 @@ function Pedestal() {
     () =>
       Array.from({ length: 9 }, (_, i) => {
         const a = (i / 9) * Math.PI * 2
-        return { x: Math.cos(a) * 0.45, z: Math.sin(a) * 0.45, h: 1.2 + ((i * 37) % 10) / 10, c: i % 3 === 0 ? VIOLET : TEAL_LIGHT }
+        return { x: Math.cos(a) * 0.45, z: Math.sin(a) * 0.45, h: 1.2 + ((i * 37) % 10) / 10, c: i % 3 === 0 ? '#fff1c9' : GLOW }
       }),
     [],
   )
@@ -83,21 +85,21 @@ function Pedestal() {
       {/* Steps */}
       <mesh position={[0, 0.1, 0]}>
         <cylinderGeometry args={[0.95, 1.05, 0.2, 64]} />
-        <meshStandardMaterial color="#d8f7f0" roughness={0.4} />
+        <meshStandardMaterial color="#e8e2d4" roughness={0.4} />
       </mesh>
       {/* Drum */}
       <mesh position={[0, 0.55, 0]}>
         <cylinderGeometry args={[0.72, 0.72, 0.7, 64]} />
-        <meshStandardMaterial color="#3b2bbf" metalness={0.3} roughness={0.25} />
+        <meshStandardMaterial color="#1d1d21" metalness={0.3} roughness={0.25} />
       </mesh>
       {/* Glowing top ring */}
       <mesh position={[0, 0.91, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[0.62, 0.05, 16, 64]} />
-        <meshStandardMaterial color={TEAL_LIGHT} emissive={TEAL_LIGHT} emissiveIntensity={glow} />
+        <meshStandardMaterial color={GLOW} emissive={GLOW} emissiveIntensity={glow} />
       </mesh>
       <mesh position={[0, 0.92, 0]}>
         <cylinderGeometry args={[0.6, 0.6, 0.02, 64]} />
-        <meshStandardMaterial color="#a6fff0" emissive={TEAL} emissiveIntensity={glow * 0.6} />
+        <meshStandardMaterial color="#fff1c9" emissive={GLOW} emissiveIntensity={glow * 0.6} />
       </mesh>
 
       {/* Light beams */}
@@ -111,7 +113,7 @@ function Pedestal() {
         <mesh position={[0, 0.9, 0]}>
           <cylinderGeometry args={[0.5, 0.6, 1.8, 48, 1, true]} />
           <meshBasicMaterial
-            color={TEAL}
+            color={GLOW}
             transparent
             opacity={0.12}
             side={THREE.DoubleSide}
@@ -146,18 +148,18 @@ function Floaters() {
     <>
       <Float speed={2} floatIntensity={1.2} rotationIntensity={0.4}>
         <RoundedBox args={[0.7, 0.42, 0.05]} radius={0.04} position={[-2.2, 2.6, -0.6]} rotation={[0, 0.7, 0.2]}>
-          <meshStandardMaterial color={TEAL_LIGHT} emissive={TEAL} emissiveIntensity={0.5} />
+          <meshStandardMaterial color="#ffd27a" emissive={GLOW} emissiveIntensity={0.5} />
         </RoundedBox>
       </Float>
       <Float speed={2.4} floatIntensity={1.4} rotationIntensity={0.4}>
         <RoundedBox args={[0.6, 0.36, 0.05]} radius={0.04} position={[2.3, 2.3, -1]} rotation={[0, -0.6, -0.15]}>
-          <meshStandardMaterial color={VIOLET} emissive={VIOLET} emissiveIntensity={0.5} />
+          <meshStandardMaterial color="#e8e2d4" emissive="#806a40" emissiveIntensity={0.4} />
         </RoundedBox>
       </Float>
       {[
-        [-1.6, 3.2, 0.8, VIOLET],
-        [1.9, 3.3, 0.6, '#b18cff'],
-        [0.9, 3.6, -1.6, TEAL_LIGHT],
+        [-1.6, 3.2, 0.8, GLOW],
+        [1.9, 3.3, 0.6, '#ffe2a3'],
+        [0.9, 3.6, -1.6, GOLD],
       ].map(([x, y, z, c], i) => (
         <Float key={i} speed={3} floatIntensity={1.6}>
           <mesh position={[x as number, y as number, z as number]}>
@@ -190,10 +192,10 @@ function Platform() {
     <group ref={group} position={[0, -0.9, 0]}>
       {/* Base slab */}
       <RoundedBox args={[4.6, 0.35, 4.6]} radius={0.08} position={[0, -0.17, 0]}>
-        <meshStandardMaterial color={TEAL_DARK} roughness={0.5} />
+        <meshStandardMaterial color={BASE} roughness={0.5} />
       </RoundedBox>
       <RoundedBox args={[4.9, 0.12, 4.9]} radius={0.05} position={[0, -0.42, 0]}>
-        <meshStandardMaterial color="#0a4c44" roughness={0.6} />
+        <meshStandardMaterial color="#111113" roughness={0.6} />
       </RoundedBox>
 
       {/* Tiles */}
@@ -209,9 +211,24 @@ function Platform() {
       <CoinStack position={[-1.5, 0.4, 0.5]} count={6} />
       <CoinStack position={[1.5, 0.15, 1.5 - 0.05]} count={3} />
       <CoinStack position={[0.5, 0.35, -1.5]} count={4} />
-      <Token position={[-1.5, 0.25, -1.5]} color={TEAL_LIGHT} h={0.55} />
-      <Token position={[1.5, 0.3, -0.5]} color="#5ef0d4" h={0.8} />
-      <Token position={[-0.5, 0.3, 1.5]} color={TEAL} h={0.45} />
+      <Token position={[-1.5, 0.2, 1.5]} color="#e8e2d4" h={0.55} />
+      <Token position={[1.5, 0.2, -1.5]} color={GLOW} h={0.8} />
+      <Token position={[-1.5, 0.25, -1.5]} color="#e8e2d4" h={0.45} />
+
+      {/* People working the platform, as in the reference illustration */}
+      <Character
+        position={[-0.5, 0.3, 1.5]}
+        faceTo={[0, 0]}
+        pose="reach"
+        look={{ shirt: '#2f6bff', pants: '#1b2238', skin: '#f1c7a5', hair: '#2b1b12' }}
+      />
+      <Character
+        position={[1.5, 0.3, -0.5]}
+        faceTo={[0, 0]}
+        pose="tablet"
+        phase={1.7}
+        look={{ shirt: '#e8e2d4', pants: '#3a2a12', skin: '#8d5a3b', hair: '#111111', shoes: '#f5b13d' }}
+      />
 
       <Floaters />
     </group>
@@ -221,13 +238,13 @@ function Platform() {
 export default function Scene() {
   return (
     <>
-      <hemisphereLight args={['#bff8ee', '#0b2a28', 1.1]} />
+      <hemisphereLight args={['#fff1dc', '#141416', 1.1]} />
       <directionalLight position={[5, 8, 4]} intensity={2.2} />
-      <pointLight position={[0, 3, 0]} intensity={12} color={TEAL_LIGHT} />
-      <pointLight position={[-4, 2, 3]} intensity={20} color={VIOLET} />
+      <pointLight position={[0, 3, 0]} intensity={14} color={GLOW} />
+      <pointLight position={[-4, 2, 3]} intensity={20} color="#ff9d2e" />
 
       <Platform />
-      <Sparkles count={50} scale={[6, 5, 6]} position={[0, 1.5, 0]} size={2.5} speed={0.4} color={TEAL_LIGHT} />
+      <Sparkles count={50} scale={[6, 5, 6]} position={[0, 1.5, 0]} size={2.5} speed={0.4} color={GOLD} />
     </>
   )
 }

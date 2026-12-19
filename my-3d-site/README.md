@@ -15,7 +15,9 @@ Open http://localhost:5173. Build for production with `npm run build`.
 
 | File | What it does |
 |---|---|
+| `src/components/HeadScene.tsx` | Home hero 3D: gold network head (from `public/models/head.glb`), orbit rings, caged gold orbs |
 | `src/components/Scene.tsx` | The 3D isometric staking platform: tiles, pedestal with hologram, coin stacks, floating shapes |
+| `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
 | `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas), leaderboard, feature tabs, rewards calculator, CTA, footer |
 | `src/index.css` | Theme colours, fonts, outlined headline, hexagon buttons, teal panels |
 | `src/App.tsx` | Lenis smooth scroll and the Leva tweak panel |
@@ -24,6 +26,10 @@ Open http://localhost:5173. Build for production with `npm run build`.
 ## Tweaking
 
 Run the dev server and open http://localhost:5173/?debug to show a Leva panel for the hologram glow.
+
+## Credits
+
+`public/models/head.glb` is the Lee Perry-Smith head scan by Infinite Realities, licensed CC BY 3.0 (from the three.js examples).
 
 All figures on the page (APYs, leaderboard, totals) are illustrative placeholders.
 

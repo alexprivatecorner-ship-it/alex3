@@ -2,20 +2,18 @@
 
 @theme {
   --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Montserrat", ui-sans-serif, sans-serif;
-  --color-ink: #071413;
-  --color-deep: #0c2221;
-  --color-panel: #0f2b2a;
-  --color-teal: #1fc7a8;
-  --color-teal-2: #2fe3c2;
-  --color-gold: #f6c343;
-  --color-violet: #8b5cf6;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-ink: #0b0b0c;
+  --color-panel: #141416;
+  --color-accent: #f5b13d;
+  --color-accent-2: #ffd27a;
+  --color-amber: #c98a1b;
 }
 
 html,
 body {
-  background: radial-gradient(120% 80% at 70% 0%, #123533 0%, #0a1d1c 45%, #061110 100%) fixed;
-  color: #e9f5f3;
+  background: #0b0b0c;
+  color: #ecebe8;
 }
 
 html.lenis,
@@ -27,12 +25,24 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 
-/* Chunky outlined headline, as in the reference */
-.headline-outline {
-  color: #fff;
-  -webkit-text-stroke: 3px #041010;
-  paint-order: stroke fill;
-  text-shadow: 4px 4px 0 #041010;
+/* Fine blueprint grid, as in the reference hero */
+.grid-bg {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
+  background-size: 120px 120px;
+  background-position: center top;
+}
+
+/* Barcode strip */
+.barcode {
+  background-image: repeating-linear-gradient(
+    90deg,
+    currentColor 0 2px,
+    transparent 2px 4px,
+    currentColor 4px 5px,
+    transparent 5px 8px
+  );
 }
 
 /* Hexagon-ended button shape */
@@ -40,15 +50,13 @@ html.lenis body {
   clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
 }
 
-/* Teal-bordered panel */
+/* Gold-edged dark panel */
 .panel {
-  background: linear-gradient(180deg, rgb(20 60 58 / 0.55), rgb(8 24 23 / 0.75));
-  border: 1px solid rgb(31 199 168 / 0.35);
-  box-shadow: 0 0 40px -18px rgb(31 199 168 / 0.6), inset 0 1px 0 rgb(255 255 255 / 0.04);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: linear-gradient(180deg, rgb(28 26 22 / 0.8), rgb(14 14 15 / 0.9));
+  border: 1px solid rgb(245 177 61 / 0.28);
+  box-shadow: 0 0 50px -24px rgb(245 177 61 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 
 input[type="range"] {
-  accent-color: var(--color-teal);
+  accent-color: var(--color-accent);
 }
