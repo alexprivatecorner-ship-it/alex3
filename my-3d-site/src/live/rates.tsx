@@ -8,22 +8,26 @@ import { pools as basePools, type Pool } from '../data/pools'
  * - APY: DefiLlama Yields, one small request per pool that has `llama` set
  *   (https://yields.llama.fi/chart/<pool>). The latest point is the current
  *   APY; the last 30 daily points draw the trend line.
+ * - APR for Cosmos chains: cosmos.directory, one request per pool that has
+ *   `cosmos` set (https://chains.cosmos.directory/<chain>). This is the
+ *   network staking APR from inflation and bonded supply, before the
+ *   validator's fee. It has no history or TVL, so no trend line or leaderboard.
  * - Price: one CoinGecko request for every coin
  *   (https://api.coingecko.com/api/v3/simple/price).
  *
- * Both APIs are free, need no key and allow browser requests. Results are
+ * All APIs are free, need no key and allow browser requests. Results are
  * cached in localStorage for CACHE_MS so a visitor reloading the page does not
  * call them again, and refreshed every REFRESH_MS while the page is open.
  * Anything that fails falls back to the estimate in src/data/pools.ts.
  */
 
-const CACHE_KEY = 'stakra-live-v2'
+const CACHE_KEY = 'stakra-live-v3'
 const CACHE_MS = 10 * 60 * 1000
 const REFRESH_MS = 5 * 60 * 1000
 const TIMEOUT_MS = 12_000
 
 export type LivePool = Pool & {
-  live: boolean // true when `apy` came from DefiLlama just now
+  live: boolean // true when `apy` came from a live source just now
   apySource?: string
   apyHistory?: number[] // last ~30 daily APY values
   tvl?: number // USD currently staked in the source pool
@@ -64,12 +68,17 @@ async function getJson<T>(url: string): Promise<T> {
 }
 
 type LlamaChart = { status: string; data: { timestamp: string; apy: number | null; tvlUsd: number | null }[] }
+type CosmosChain = { chain: { params?: { calculated_apr?: number | null } } }
 type GeckoPrices = Record<string, { usd: number; usd_24h_change?: number }>
 
 async function fetchSnapshot(prev?: Snapshot): Promise<Snapshot> {
   const withLlama = basePools.filter((p) => p.llama)
+  const withCosmos = basePools.filter((p) => p.cosmos)
   const ids = [...new Set(basePools.map((p) => p.gecko))].join(',')
 
+  const cosmosRes = Promise.allSettled(
+    withCosmos.map((p) => getJson<CosmosChain>(`https://chains.cosmos.directory/${p.cosmos!.chain}`)),
+  )
   const [priceRes, ...apyRes] = await Promise.allSettled([
     getJson<GeckoPrices>(
       `https://api.coingecko.com/api/v3/simple/price?ids=${ids}&vs_currencies=usd&include_24hr_change=true`,
@@ -90,6 +99,14 @@ async function fetchSnapshot(prev?: Snapshot): Promise<Snapshot> {
       tvl: tvls[tvls.length - 1],
       tvlHistory: tvls,
     }
+  })
+
+  ;(await cosmosRes).forEach((r, i) => {
+    if (r.status !== 'fulfilled') return
+    const apr = r.value.chain.params?.calculated_apr
+    // Chains with custom minting report 0 or null here: treat as no data.
+    if (typeof apr !== 'number' || !(apr > 0) || apr > 1) return
+    snap.apy[withCosmos[i].symbol] = { apy: apr * 100, history: [] }
   })
 
   if (priceRes.status === 'fulfilled') {
@@ -167,8 +184,8 @@ export function LiveRatesProvider({ children }: { children: ReactNode }) {
         ...p,
         apy: a ? Math.round(a.apy * 100) / 100 : p.apy,
         live: !!a,
-        apySource: a ? p.llama?.label : undefined,
-        apyHistory: a?.history,
+        apySource: a ? (p.llama ?? p.cosmos)?.label : undefined,
+        apyHistory: a && a.history.length > 1 ? a.history : undefined,
         tvl: a?.tvl,
         tvlHistory: a?.tvlHistory,
         tvlChange30d:
@@ -179,7 +196,7 @@ export function LiveRatesProvider({ children }: { children: ReactNode }) {
         change24h: q?.change,
       }
     })
-    const expected = basePools.filter((p) => p.llama).length
+    const expected = basePools.filter((p) => p.llama || p.cosmos).length
     const got = snap ? Object.keys(snap.apy).length : 0
     const status: Status = !snap ? (failed ? 'offline' : 'loading') : got >= expected ? 'live' : 'partial'
     return { pools: merged, status, updatedAt: snap?.at, refreshing, refresh: load }

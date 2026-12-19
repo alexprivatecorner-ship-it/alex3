@@ -180,7 +180,7 @@ export default function Pools() {
               {pools.length} coins. <span className="text-accent">One dashboard.</span>
             </h2>
             <p className="mt-3 text-sm text-white/50">
-              {activeCount} pools open now. {pools.filter((p) => p.live).length} rates are live from DefiLlama; the
+              {activeCount} pools open now. {pools.filter((p) => p.live).length} rates are live from DefiLlama and cosmos.directory; the
               rest are network estimates. Prices from CoinGecko.
             </p>
             <div className="mt-3 flex items-center gap-3 font-mono text-[11px]">

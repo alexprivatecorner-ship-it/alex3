@@ -38,9 +38,10 @@ The 3D code loads in separate chunks after the page text; the platform scene loa
 `src/live/rates.tsx` loads live data in the visitor's browser (free APIs, no key):
 
 - **APY** from [DefiLlama Yields](https://defillama.com/yields): one request per pool that has `llama` set in `src/data/pools.ts` (8 coins today: USDT, USDC, ETH, SOL, BNB, AVAX, DOT, POL). Cards show a LIVE tag, the source and a 30-day trend line.
+- **APR for Cosmos chains** from [cosmos.directory](https://cosmos.directory): one request per pool that has `cosmos` set (ATOM, TIA, INJ). This is the network staking APR before the validator's fee, with no trend line or TVL, so these coins are not on the leaderboard.
 - **Price and 24h change** from CoinGecko for every coin.
 
-Coins without a DefiLlama pool keep the `apy` estimate in `pools.ts` and show EST. Results are cached for 10 minutes and refreshed every 5 minutes; if an API fails, the last good values or the estimates are used. To give another coin a live rate, find its pool on DefiLlama Yields and add `llama: { pool: '<id>', label: '<name>' }`.
+Coins without a live source keep the `apy` estimate in `pools.ts` and show EST. Results are cached for 10 minutes and refreshed every 5 minutes; if an API fails, the last good values or the estimates are used. To give another coin a live rate, find its pool on DefiLlama Yields and add `llama: { pool: '<id>', label: '<name>' }`.
 
 The leaderboard ranks those same live pools by total staked (TVL), with 30-day change and trend, from the same DefiLlama responses (no extra requests). It does not rank individual wallets: that needs an on-chain indexer and a backend.
 

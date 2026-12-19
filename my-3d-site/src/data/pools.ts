@@ -1,6 +1,7 @@
 // Staking pools shown on the site.
 // `apy` is a fallback estimate. Where `llama` is set, the live APY from that
-// DefiLlama Yields pool replaces it (see src/live/rates.tsx). `gecko` is the
+// DefiLlama Yields pool replaces it; where `cosmos` is set, the chain's live
+// staking APR from cosmos.directory does (see src/live/rates.tsx). `gecko` is the
 // CoinGecko id used for the live price.
 
 export type PoolStatus = 'active' | 'paused'
@@ -19,6 +20,7 @@ export type Pool = {
   stable?: boolean
   gecko: string // CoinGecko coin id, for live price
   llama?: { pool: string; label: string } // DefiLlama Yields pool for live APY
+  cosmos?: { chain: string; label: string } // cosmos.directory chain id for live network staking APR
 }
 
 export const pools: Pool[] = [
@@ -29,13 +31,13 @@ export const pools: Pool[] = [
   { symbol: 'BNB', name: 'BNB', network: 'BNB Chain', apy: 2.6, lockDays: 7, min: 20, max: 50_000, status: 'active', color: '#f3ba2f', gecko: 'binancecoin', llama: { pool: '50bb5f69-85ea-4f70-81da-3661a1633fc4', label: 'Lista slisBNB' } },
   { symbol: 'ADA', name: 'Cardano', network: 'Cardano', apy: 3.1, lockDays: 0, min: 10, max: 25_000, status: 'active', color: '#3468d1', gecko: 'cardano' },
   { symbol: 'DOT', name: 'Polkadot', network: 'Polkadot', apy: 12.4, lockDays: 28, min: 50, max: 25_000, status: 'active', color: '#e6007a', gecko: 'polkadot', llama: { pool: 'ff05ab26-971e-4e68-b1c6-c61a4c12c364', label: 'Bifrost vDOT' } },
-  { symbol: 'ATOM', name: 'Cosmos', network: 'Cosmos Hub', apy: 15.8, lockDays: 21, min: 20, max: 25_000, status: 'active', color: '#6f7390', gecko: 'cosmos' },
+  { symbol: 'ATOM', name: 'Cosmos', network: 'Cosmos Hub', apy: 15.8, lockDays: 21, min: 20, max: 25_000, status: 'active', color: '#6f7390', gecko: 'cosmos', cosmos: { chain: 'cosmoshub', label: 'Cosmos Hub network rate' } },
   { symbol: 'TRX', name: 'Tron', network: 'Tron', apy: 4.6, lockDays: 14, min: 10, max: 50_000, status: 'active', color: '#ff060a', gecko: 'tron' },
   { symbol: 'AVAX', name: 'Avalanche', network: 'Avalanche C-Chain', apy: 7.4, lockDays: 14, min: 25, max: 50_000, status: 'active', color: '#e84142', gecko: 'avalanche-2', llama: { pool: '3790c3e5-8644-4f6b-8feb-12434d8b99f9', label: 'Benqi sAVAX' } },
   { symbol: 'NEAR', name: 'NEAR Protocol', network: 'NEAR', apy: 8.9, lockDays: 2, min: 10, max: 25_000, status: 'active', color: '#00c08b', gecko: 'near' },
   { symbol: 'POL', name: 'Polygon', network: 'Ethereum', apy: 4.1, lockDays: 3, min: 10, max: 25_000, status: 'active', color: '#8247e5', gecko: 'polygon-ecosystem-token', llama: { pool: '5797965f-0002-4bc0-b989-1aa575e096d8', label: 'stake.link stPOL' } },
-  { symbol: 'TIA', name: 'Celestia', network: 'Celestia', apy: 10.2, lockDays: 21, min: 25, max: 20_000, status: 'active', color: '#7b2bf9', gecko: 'celestia' },
-  { symbol: 'INJ', name: 'Injective', network: 'Injective', apy: 11.6, lockDays: 21, min: 25, max: 20_000, status: 'active', color: '#00a3ff', gecko: 'injective-protocol' },
+  { symbol: 'TIA', name: 'Celestia', network: 'Celestia', apy: 10.2, lockDays: 14, min: 25, max: 20_000, status: 'active', color: '#7b2bf9', gecko: 'celestia', cosmos: { chain: 'celestia', label: 'Celestia network rate' } },
+  { symbol: 'INJ', name: 'Injective', network: 'Injective', apy: 11.6, lockDays: 21, min: 25, max: 20_000, status: 'active', color: '#00a3ff', gecko: 'injective-protocol', cosmos: { chain: 'injective', label: 'Injective network rate' } },
   { symbol: 'OSMO', name: 'Osmosis', network: 'Osmosis', apy: 9.8, lockDays: 14, min: 10, max: 10_000, status: 'active', color: '#9d27b0', gecko: 'osmosis' },
   { symbol: 'ZETA', name: 'ZetaChain', network: 'ZetaChain', apy: 10.5, lockDays: 30, min: 20, max: 10_000, status: 'active', color: '#005741', gecko: 'zetachain' },
   { symbol: 'STARS', name: 'Stargaze', network: 'Stargaze', apy: 18.2, lockDays: 14, min: 10, max: 5_000, status: 'paused', color: '#db2777', gecko: 'stargaze' },
