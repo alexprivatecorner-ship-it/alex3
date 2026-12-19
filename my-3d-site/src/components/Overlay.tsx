@@ -2,6 +2,8 @@ import { Suspense, useEffect, useState, type ReactNode } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import Scene from './Scene'
+import Pools, { TokenBadge } from './Pools'
+import { pools } from '../data/pools'
 import HeadScene from './HeadScene'
 
 /* ------------------------------------------------------------------ */
@@ -19,12 +21,6 @@ const leaders = [
   { addr: '0x6e21…b9a4', staked: 12_670, share: 0.3, rewards: 608.82 },
 ]
 
-const pools = [
-  { symbol: 'USDT', apy: 9.5 },
-  { symbol: 'ETH', apy: 4.2 },
-  { symbol: 'SOL', apy: 7.1 },
-  { symbol: 'DOT', apy: 14.6 },
-]
 
 const featureTabs = [
   {
@@ -136,7 +132,7 @@ function SectionHeading({ children, sub }: { children: ReactNode; sub?: string }
 /* Sections                                                            */
 /* ------------------------------------------------------------------ */
 
-const navLinks = ['Home', 'Platform', 'Leaderboard', 'Features', 'Calculator']
+const navLinks = ['Home', 'Platform', 'Pools', 'Leaderboard', 'Calculator']
 
 function Nav() {
   const [active, setActive] = useState('Home')
@@ -449,16 +445,20 @@ function Calculator() {
         <div className="panel grid gap-10 rounded-[28px] p-6 md:grid-cols-[1.2fr_1fr] md:p-10">
           <div className="space-y-8">
             <div>
-              <div className="mb-3 text-sm text-white/55">Asset</div>
-              <div className="grid grid-cols-4 gap-2">
+              <div className="mb-3 flex justify-between text-sm">
+                <span className="text-white/55">Asset</span>
+                <span className="text-white/40">{pools.length} coins</span>
+              </div>
+              <div className="grid max-h-[148px] grid-cols-3 gap-2 overflow-y-auto pr-1 sm:grid-cols-4" data-lenis-prevent>
                 {pools.map((p, i) => (
                   <button
                     key={p.symbol}
                     onClick={() => setPoolIdx(i)}
-                    className={`rounded-xl py-2.5 text-sm font-bold transition ${
+                    className={`flex items-center justify-center gap-2 rounded-xl py-2 text-sm font-bold transition ${
                       i === poolIdx ? 'bg-accent text-ink' : 'bg-white/5 text-white/70 hover:bg-white/10'
                     }`}
                   >
+                    <TokenBadge pool={p} size="h-5 w-5 text-[0px]" />
                     {p.symbol}
                   </button>
                 ))}
@@ -546,6 +546,7 @@ export default function Overlay() {
       <Nav />
       <Hero />
       <Platform />
+      <Pools />
       <Leaderboard />
       <Features />
       <Calculator />
