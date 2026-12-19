@@ -1,32 +1,29 @@
-# React + TypeScript + Vite
+# my-3d-site
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A 3D landing-page starter: React + TypeScript + Vite, with Three.js via React Three Fiber.
 
-Currently, two official plugins are available:
+## Run it
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+npm run dev
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+Open http://localhost:5173. Build for production with `npm run build`.
+
+## Where things live
+
+| File | What it does |
+|---|---|
+| `src/components/Scene.tsx` | The 3D world: glowing core, orbiting shapes, stars, lights, camera path, bloom |
+| `src/components/Overlay.tsx` | The HTML page on top: nav, hero, feature cards, closing section |
+| `src/App.tsx` | Puts the canvas behind the page and sets up Lenis smooth scroll |
+| `src/scroll.ts` | Scroll progress (0–1) shared between the page and the 3D camera |
+
+## Tweaking
+
+In dev mode a Leva panel (top right) lets you change the core's colours, distortion and the bloom strength live. It is hidden in production builds.
+
+## Stack
+
+three, @react-three/fiber, @react-three/drei, @react-three/postprocessing, gsap (intro animation), framer-motion (text reveals), lenis (smooth scroll), Tailwind CSS v4, leva.
