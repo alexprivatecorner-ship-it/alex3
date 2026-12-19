@@ -13,6 +13,7 @@
   --color-mint: #b4ee9b;
   --color-lavender: #c4aef5;
   --color-flame: #ff6b1a;
+  --breakpoint-desk: 90rem; /* 1440px: wide desktop */
 }
 
 html,
@@ -69,4 +70,55 @@ input[type="range"] {
 .thin-scroll {
   scrollbar-width: thin;
   scrollbar-color: rgb(17 17 20 / 0.2) transparent;
+}
+
+/* Sections reached from the nav land below the floating bar. */
+section[id] {
+  scroll-margin-top: 84px;
+}
+
+/* Horizontal chip rows on phones: swipeable, no visible scrollbar. */
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/*
+ * Touch screens: small controls keep their look but get an invisible
+ * 44 x 44 px tap area. The element must be positioned (relative/absolute).
+ */
+@media (pointer: coarse) {
+  .hit::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+}
+
+/*
+ * Phones: the design's tiny mono labels are raised to a readable size, and
+ * body copy to 14px. Larger screens keep the original sizes.
+ */
+@media (max-width: 639.98px) {
+  .text-\[9px\] {
+    font-size: 11px;
+  }
+  .text-\[10px\],
+  .text-\[11px\] {
+    font-size: 12px;
+  }
+  .text-\[12px\] {
+    font-size: 13px;
+  }
+  p.text-\[13px\],
+  p.text-\[12px\],
+  .text-\[13px\] {
+    font-size: 14px;
+  }
 }

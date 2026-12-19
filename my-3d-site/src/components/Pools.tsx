@@ -27,6 +27,19 @@ function horizons(pool: LivePool) {
   return [...new Set([termDays(pool), 90, 365])]
 }
 
+/** How many cards to show before "Show all": full rows only (9 on 3-column laptops, else 8). */
+function useFirstCount() {
+  const q = '(min-width: 1024px) and (max-width: 1439.98px)'
+  const [three, setThree] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  useEffect(() => {
+    const m = window.matchMedia(q)
+    const on = () => setThree(m.matches)
+    m.addEventListener('change', on)
+    return () => m.removeEventListener('change', on)
+  }, [])
+  return three ? 9 : 8
+}
+
 function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
   const paused = pool.status === 'paused'
   const options = horizons(pool)
@@ -46,13 +59,15 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
       <div className="flex items-start gap-3">
         <CoinIcon ticker={pool.symbol} size={36} />
         <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-medium">{pool.name}</div>
-          <div className="truncate text-[10px] text-ink/45">
+          <div className="truncate text-[14px] font-medium" title={pool.name}>
+            {pool.name}
+          </div>
+          <div className="truncate text-[10px] text-ink/45" title={`${pool.symbol} · ${pool.network}`}>
             {pool.symbol} · {pool.network}
           </div>
         </div>
-        <div className="text-right">
-          <div className="text-xl font-medium text-blue">{pool.apy.toFixed(2)}%</div>
+        <div className="shrink-0 text-right">
+          <div className="text-[clamp(1.125rem,0.95rem+0.75vw,1.25rem)] font-medium text-blue">{pool.apy.toFixed(2)}%</div>
           {trending ? (
             <div className="text-[10px] text-flame">🔥 Trending</div>
           ) : (
@@ -71,7 +86,7 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
           aria-pressed={watched}
           aria-label={watched ? `Remove ${pool.symbol} from watchlist` : `Add ${pool.symbol} to watchlist`}
           title={user ? (watched ? 'In your watchlist' : 'Add to watchlist') : 'Log in to save coins'}
-          className={`ml-auto grid h-7 w-7 place-items-center rounded-full text-[14px] transition ${
+          className={`hit relative ml-auto grid h-7 w-7 place-items-center rounded-full text-[14px] transition ${
             watched ? 'bg-lime text-ink' : 'bg-mist text-ink/40 hover:text-ink'
           }`}
         >
@@ -82,8 +97,8 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
       <dl className="mt-4 grid grid-cols-2 gap-3 text-[11px]">
         <div>
           <dt className="text-ink/45">Interest / year</dt>
-          <dd className="mt-1 flex items-center gap-2 text-[15px]">
-            {pool.apy.toFixed(2)}%{pool.apyHistory && <Sparkline values={pool.apyHistory} className="h-5 w-14" />}
+          <dd className="mt-1 flex min-w-0 items-center gap-2 text-[15px]">
+            {pool.apy.toFixed(2)}%{pool.apyHistory && <Sparkline values={pool.apyHistory} className="h-5 w-14 min-w-8 shrink" />}
           </dd>
         </div>
         <div className="text-right">
@@ -115,9 +130,9 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
       <div className="mt-4 rounded-2xl bg-mist p-3">
         <div>
           <span className="text-[10px] text-ink/45">Est. earning over</span>
-          <div className="mt-1.5 flex gap-1">
+          <div className="mt-1.5 flex flex-wrap gap-1">
             {options.map((d) => (
-              <Chip key={d} on={d === days} onClick={() => setDays(d)} className="!px-2 !py-0.5 !text-[10px]">
+              <Chip key={d} on={d === days} onClick={() => setDays(d)} className="!px-2 !py-0.5 !text-[10px] max-sm:!py-1 max-sm:!text-[12px]">
                 {d === 365 ? '1 yr' : `${d} day`}
               </Chip>
             ))}
@@ -131,10 +146,13 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
         </div>
       </div>
 
-      <SlideButton disabled={paused} className="mt-4 w-full">
-        {paused ? 'Temporarily paused' : `Slide to stake ${pool.symbol}`}
-      </SlideButton>
-      <div className="mt-2 text-center text-[10px] text-ink/40">{pool.apySource ? `Rate via ${pool.apySource}` : 'Network estimate'}</div>
+      {/* Pinned to the bottom so buttons line up across a row of cards */}
+      <div className="mt-auto pt-4">
+        <SlideButton disabled={paused} className="w-full">
+          {paused ? 'Temporarily paused' : `Slide to stake ${pool.symbol}`}
+        </SlideButton>
+        <div className="mt-2 text-center text-[10px] text-ink/40">{pool.apySource ? `Rate via ${pool.apySource}` : 'Network estimate'}</div>
+      </div>
     </motion.div>
   )
 }
@@ -180,12 +198,13 @@ export default function Pools() {
     [pools],
   )
 
-  const visible = showAll || query ? list : list.slice(0, 8)
+  const first = useFirstCount()
+  const visible = showAll || query ? list : list.slice(0, first)
   const activeCount = pools.filter((p) => p.status === 'active').length
   const liveCount = pools.filter((p) => p.live).length
 
   return (
-    <section id="pools" className="bg-sky px-5 py-20 md:py-28">
+    <section id="pools" className="bg-sky px-4 py-14 sm:px-5 sm:py-20 md:py-28">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <SectionTitle
@@ -200,7 +219,7 @@ export default function Pools() {
             Recommended Products
           </SectionTitle>
           <div className="flex flex-col gap-2 sm:flex-row">
-            <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 sm:w-56">
+            <label className="flex h-11 items-center gap-2 rounded-full bg-white px-4 sm:w-56">
               <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink/40" fill="none" stroke="currentColor" strokeWidth="2.2">
                 <circle cx="11" cy="11" r="7" />
                 <path d="m20 20-3.5-3.5" />
@@ -210,14 +229,14 @@ export default function Pools() {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search coin"
                 aria-label="Search coin"
-                className="w-full bg-transparent text-[12px] outline-none placeholder:text-ink/40"
+                className="h-full w-full bg-transparent text-[12px] outline-none placeholder:text-ink/40"
               />
             </label>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
               aria-label="Sort pools"
-              className="rounded-full bg-white px-4 py-2.5 text-[12px] outline-none"
+              className="h-11 rounded-full bg-white px-4 text-[12px] outline-none"
             >
               <option value="live">Live rates first</option>
               <option value="apy">Highest APY</option>
@@ -228,9 +247,10 @@ export default function Pools() {
         </div>
 
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+          {/* Phones: one swipeable row that snaps chip by chip */}
+          <div className="no-scrollbar -mx-4 flex w-[calc(100%+2rem)] snap-x snap-mandatory scroll-px-4 gap-2 overflow-x-auto px-4 py-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0">
             {filters.map((f) => (
-              <Chip key={f.id} on={filter === f.id} onClick={() => setFilter(f.id)} className="!px-4 !py-1.5 !text-[12px]">
+              <Chip key={f.id} on={filter === f.id} onClick={() => setFilter(f.id)} className="shrink-0 snap-start !px-4 !py-1.5 !text-[12px] max-sm:!py-2.5">
                 {f.label}
               </Chip>
             ))}
@@ -251,14 +271,14 @@ export default function Pools() {
             <button
               onClick={refresh}
               disabled={refreshing}
-              className="rounded-full bg-ink px-3 py-1 text-white transition hover:bg-blue disabled:opacity-40"
+              className="hit relative rounded-full bg-ink px-3 py-1 text-white transition hover:bg-blue disabled:opacity-40"
             >
               {refreshing ? 'Refreshing…' : '↻ Refresh'}
             </button>
           </div>
         </div>
 
-        <motion.div layout className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 desk:grid-cols-4">
           <AnimatePresence mode="popLayout">
             {visible.map((p) => (
               <PoolCard key={p.symbol} pool={p} trending={trending.has(p.symbol)} />
@@ -268,7 +288,7 @@ export default function Pools() {
 
         {list.length === 0 && <p className="py-16 text-center text-[13px] text-ink/50">No coins match “{query}”.</p>}
 
-        {!query && list.length > 8 && (
+        {!query && list.length > first && (
           <div className="mt-10 text-center">
             <SlideButton tone="paper" onClick={() => setShowAll((v) => !v)}>
               {showAll ? 'Show fewer' : `Show all ${list.length} pools`}

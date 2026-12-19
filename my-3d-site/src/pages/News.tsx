@@ -113,7 +113,7 @@ function ArticleCard({ a, featured }: { a: Article; featured?: boolean }) {
               </span>
             ))}
           </div>
-          <span className="text-[11px] text-blue">Read ↗</span>
+          <span className="shrink-0 text-[11px] whitespace-nowrap text-blue">Read ↗</span>
         </div>
       </div>
     </motion.a>
@@ -236,7 +236,7 @@ export default function News() {
   const visible = list.slice(0, shown)
 
   return (
-    <main className="px-5 pt-28 pb-20">
+    <main className="px-4 pt-24 pb-14 sm:px-5 sm:pt-28 sm:pb-20">
       <div className="mx-auto max-w-6xl">
         <Reveal className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
@@ -256,13 +256,13 @@ export default function News() {
               <button
                 onClick={load}
                 disabled={state === 'loading'}
-                className="rounded-full bg-ink px-3 py-1 text-white transition hover:bg-blue disabled:opacity-40"
+                className="hit relative shrink-0 rounded-full bg-ink px-3 py-1 whitespace-nowrap text-white transition hover:bg-blue disabled:opacity-40"
               >
                 {state === 'loading' ? 'Refreshing…' : '↻ Refresh'}
               </button>
             </div>
           </div>
-          <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 md:w-64">
+          <label className="flex h-11 items-center gap-2 rounded-full bg-white px-4 md:w-64">
             <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink/40" fill="none" stroke="currentColor" strokeWidth="2.2">
               <circle cx="11" cy="11" r="7" />
               <path d="m20 20-3.5-3.5" />
@@ -275,7 +275,7 @@ export default function News() {
               }}
               placeholder="Search news"
               aria-label="Search news"
-              className="w-full bg-transparent text-[12px] outline-none placeholder:text-ink/40"
+              className="h-full w-full bg-transparent text-[12px] outline-none placeholder:text-ink/40"
             />
           </label>
         </Reveal>

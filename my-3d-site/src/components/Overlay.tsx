@@ -84,7 +84,7 @@ function Hero() {
       <span id="top" className="absolute top-0" />
       <Ticker />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-10 pb-16 md:grid-cols-[1fr_1.05fr] md:pt-16 md:pb-[280px]">
+      <div className="mx-auto grid max-w-6xl items-center gap-6 px-4 pt-8 pb-6 sm:px-5 sm:pt-10 sm:pb-12 lg:grid-cols-[1fr_1.05fr] lg:pt-16 lg:pb-[280px]">
         <div className="relative z-10">
           <Reveal>
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px]">
@@ -96,7 +96,7 @@ function Hero() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-            className="mt-6 text-[2.6rem] leading-[1.05] font-medium tracking-tight md:text-[4.2rem]"
+            className="mt-6 text-[clamp(2.4rem,1.2rem+5.2vw,4.2rem)] leading-[1.05] font-medium tracking-tight lg:text-[4.2rem]"
           >
             Simple, Secure and Easy to stake.
           </motion.h1>
@@ -109,16 +109,18 @@ function Hero() {
               for longer and track every reward on-chain.
             </p>
           </Reveal>
-          <Reveal delay={0.25} className="mt-8 flex flex-wrap items-center gap-3">
-            <SlideButton href="#pools">Slide to Subscribe</SlideButton>
+          <Reveal delay={0.25} className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+            <SlideButton href="#pools" className="max-sm:w-full">
+              Slide to Subscribe
+            </SlideButton>
             <a
               href="#pools"
-              className="flex h-11 items-center gap-2 rounded-full bg-white px-5 text-[12px] text-ink/60 transition hover:text-ink"
+              className="flex h-11 items-center justify-center gap-2 rounded-full bg-white px-5 text-[12px] text-ink/60 transition hover:text-ink"
             >
               {SearchIcon} Search coins
             </a>
           </Reveal>
-          <Reveal delay={0.35} className="mt-10 grid max-w-md grid-cols-3 gap-2">
+          <Reveal delay={0.35} className="mt-8 grid max-w-md grid-cols-3 gap-2 sm:mt-10">
             {[
               ['Coins', String(pools.length)],
               ['Live rates', live.length ? String(live.length) : '—'],
@@ -133,9 +135,9 @@ function Hero() {
         </div>
 
         {/* 3D head with app-style cards floating over it */}
-        <div className="relative h-[860px] md:h-[600px]">
-          <div className="absolute inset-x-[12%] top-[6%] h-[360px] rounded-full bg-lavender/60 blur-[70px] md:inset-[12%] md:h-auto" />
-          <div ref={view.ref} className="absolute inset-x-0 top-0 h-[440px] md:inset-0 md:h-auto">
+        <div className="relative h-[860px] sm:h-[560px] lg:h-[600px]">
+          <div className="absolute inset-x-[12%] top-[6%] h-[360px] rounded-full bg-lavender/60 blur-[70px] sm:right-[40%] sm:left-[2%] lg:inset-[12%] lg:h-auto" />
+          <div ref={view.ref} className="absolute inset-x-0 top-0 h-[440px] sm:inset-y-0 sm:right-[36%] sm:h-auto lg:inset-0">
             <Suspense fallback={null}>
               <HeroCanvas active={view.visible} />
             </Suspense>
@@ -161,7 +163,7 @@ function Hero() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1 }}
-            className="absolute right-0 bottom-0 md:-right-4 md:translate-y-[250px]"
+            className="absolute right-0 bottom-0 max-sm:left-0 max-sm:flex max-sm:justify-center sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 lg:top-auto lg:bottom-0 lg:-right-4 lg:translate-y-[250px]"
           >
             <EarnCard />
           </motion.div>
@@ -186,7 +188,7 @@ function EarnCard() {
   const delta = hist && hist.length > 1 ? hist[hist.length - 1] - hist[0] : undefined
 
   return (
-    <div className="card w-[300px] p-4">
+    <div className="card w-[min(300px,calc(100vw-2rem))] p-4">
       <div className="flex items-center justify-between">
         <span className="text-[12px]">Earn</span>
         <IconButton label="Search coins" href="#pools">
@@ -223,7 +225,7 @@ function EarnCard() {
               <AreaChart values={hist} className="mt-5 h-20 w-full" />
               <div className="mt-2 flex justify-end gap-1">
                 {([7, 30] as const).map((r) => (
-                  <Chip key={r} on={range === r} onClick={() => setRange(r)} className="!px-2 !py-0.5 !text-[9px]">
+                  <Chip key={r} on={range === r} onClick={() => setRange(r)} className="!px-2 !py-0.5 !text-[9px] max-sm:!text-[11px]">
                     {r}D
                   </Chip>
                 ))}
@@ -244,12 +246,12 @@ function EarnCard() {
             type="button"
             onClick={() => setPicked(p.symbol)}
             aria-pressed={p === sel}
-            className={`flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition ${p === sel ? 'bg-lime' : 'hover:bg-mist'}`}
+            className={`flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition pointer-coarse:min-h-11 ${p === sel ? 'bg-lime' : 'hover:bg-mist'}`}
           >
             <CoinIcon ticker={p.symbol} size={24} priority />
             <span className="flex-1 text-[11px]">{p.symbol}</span>
             {(p.apyHistory?.length ?? 0) > 1 && <Sparkline values={p.apyHistory!} className="h-4 w-10" />}
-            <span className={`w-[78px] text-right text-[11px] ${p === sel ? 'text-ink' : 'text-blue'}`}>APR {p.apy.toFixed(2)}%</span>
+            <span className={`w-[78px] shrink-0 text-right text-[11px] max-sm:w-[88px] ${p === sel ? 'text-ink' : 'text-blue'}`}>APR {p.apy.toFixed(2)}%</span>
           </button>
         ))}
       </div>
@@ -278,7 +280,7 @@ function Platform() {
   const best = [...group].sort((a, b) => b.apy - a.apy)[0]
 
   return (
-    <section id="platform" className="px-5 py-20 md:py-28">
+    <section id="platform" className="px-4 py-14 sm:px-5 sm:py-20 md:py-28">
       <div className="mx-auto max-w-6xl">
         <Reveal>
           <SectionTitle eyebrow="How it works" sub="Staking locks your crypto into a network to help validate transactions. In return, you earn a share of the rewards.">
@@ -286,8 +288,8 @@ function Platform() {
           </SectionTitle>
         </Reveal>
 
-        <div className="mt-10 grid gap-6 md:grid-cols-[1.1fr_1fr]">
-          <div ref={view.ref} className="card relative h-[380px] overflow-hidden bg-gradient-to-b from-white to-lilac md:h-auto md:min-h-[540px]">
+        <div className="mt-8 grid gap-4 sm:mt-10 sm:gap-6 lg:grid-cols-[1.1fr_1fr]">
+          <div ref={view.ref} className="card relative h-[340px] overflow-hidden bg-gradient-to-b from-white to-lilac sm:h-[460px] lg:h-auto lg:min-h-[540px]">
             {/* Only load the platform once it is about to scroll into view */}
             {view.near && (
               <Suspense fallback={null}>
@@ -309,11 +311,11 @@ function Platform() {
               <button
                 type="button"
                 onClick={() => setSide('flexible')}
-                className={`-mr-6 grid aspect-square w-[46%] place-items-center rounded-full bg-mint p-4 text-left transition ${side === 'flexible' ? 'z-10 scale-100' : 'scale-95 opacity-70'}`}
+                className={`-mr-4 grid aspect-square w-[50%] max-w-[230px] place-items-center rounded-full bg-mint p-3 text-left sm:-mr-6 sm:w-[46%] sm:p-4 transition ${side === 'flexible' ? 'z-10 scale-100' : 'scale-95 opacity-70'}`}
               >
                 <span>
                   <Chip on={side === 'flexible'}>Flexible</Chip>
-                  <span className="mt-2 block text-[10px] text-ink/60">Redeem any time</span>
+                  <span className="mt-2 block text-[10px] text-ink/60 max-[399px]:hidden">Redeem any time</span>
                   <span className="block text-2xl font-medium">{flexible.length}</span>
                   <span className="block text-[10px] text-ink/60">pools</span>
                 </span>
@@ -322,18 +324,18 @@ function Platform() {
                 type="button"
                 aria-label="Switch between flexible and locked"
                 onClick={() => setSide((s) => (s === 'flexible' ? 'locked' : 'flexible'))}
-                className="absolute z-20 grid h-10 w-10 place-items-center rounded-full bg-ink text-white transition hover:bg-blue"
+                className="hit absolute z-20 grid h-10 w-10 place-items-center rounded-full bg-ink text-white transition hover:bg-blue"
               >
                 ⇆
               </button>
               <button
                 type="button"
                 onClick={() => setSide('locked')}
-                className={`-ml-6 grid aspect-square w-[46%] place-items-center rounded-full bg-lavender p-4 text-left transition ${side === 'locked' ? 'z-10 scale-100' : 'scale-95 opacity-70'}`}
+                className={`-ml-4 grid aspect-square w-[50%] max-w-[230px] place-items-center rounded-full bg-lavender p-3 text-left sm:-ml-6 sm:w-[46%] sm:p-4 transition ${side === 'locked' ? 'z-10 scale-100' : 'scale-95 opacity-70'}`}
               >
                 <span>
                   <Chip on={side === 'locked'}>Locked</Chip>
-                  <span className="mt-2 block text-[10px] text-ink/60">Fixed term</span>
+                  <span className="mt-2 block text-[10px] text-ink/60 max-[399px]:hidden">Fixed term</span>
                   <span className="block text-2xl font-medium">{locked.length}</span>
                   <span className="block text-[10px] text-ink/60">pools</span>
                 </span>
@@ -365,7 +367,7 @@ function Platform() {
                 </li>
               ))}
             </ol>
-            <div className="mt-4 grid grid-cols-2 gap-2">
+            <div className="mt-4 grid gap-2 min-[480px]:grid-cols-2">
               <SlideButton href="#pools">Stake</SlideButton>
               <SlideButton href="#calculator" tone="lime">
                 Calculate
@@ -403,7 +405,7 @@ function Leaderboard() {
   const byShare = [...rows].sort((a, b) => b.tvl! - a.tvl!)
 
   return (
-    <section id="leaderboard" className="px-5 py-20 md:py-28">
+    <section id="leaderboard" className="px-4 py-14 sm:px-5 sm:py-20 md:py-28">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <SectionTitle
@@ -415,7 +417,7 @@ function Leaderboard() {
           </SectionTitle>
         </Reveal>
 
-        <Reveal className="card mt-10 overflow-hidden p-5 md:p-8">
+        <Reveal className="card mt-8 overflow-hidden p-4 sm:mt-10 sm:p-5 md:p-8">
           {/* Totals */}
           <div className="grid grid-cols-3 gap-2">
             {[
@@ -450,13 +452,13 @@ function Leaderboard() {
           )}
 
           {/* Tabs */}
-          <div className="mt-6 flex flex-wrap items-end justify-between gap-3 border-b border-ink/10">
-            <div className="flex">
+          <div className="mt-6 flex flex-wrap items-end justify-between gap-x-3 border-b border-ink/10">
+            <div className="flex w-full sm:w-auto">
               {sortTabs.map((t) => (
                 <button
                   key={t.id}
                   onClick={() => setSort(t.id)}
-                  className={`-mb-px border-b-2 px-3 pb-2.5 text-[12px] transition ${
+                  className={`-mb-px flex-1 border-b-2 px-2 pb-2.5 pointer-coarse:min-h-11 pointer-coarse:pt-2 text-[12px] transition sm:flex-none sm:px-3 ${
                     sort === t.id ? 'border-blue text-blue' : 'border-transparent text-ink/55 hover:text-ink'
                   }`}
                 >
@@ -565,20 +567,20 @@ function Features() {
   const [tab, setTab] = useState(featureTabs[0].id)
   const current = featureTabs.find((t) => t.id === tab)!
   return (
-    <section id="features" className="bg-sky px-5 py-20 md:py-28">
+    <section id="features" className="bg-sky px-4 py-14 sm:px-5 sm:py-20 md:py-28">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <SectionTitle eyebrow="Why Stakra" center sub="Made simple for newcomers and detailed enough for pros.">
             Think different, stake smarter.
           </SectionTitle>
         </Reveal>
-        <Reveal className="card mt-10 p-5 md:p-8">
+        <Reveal className="card mt-8 p-4 sm:mt-10 sm:p-5 md:p-8">
           <div className="flex border-b border-ink/10">
             {featureTabs.map((t) => (
               <button
                 key={t.id}
                 onClick={() => setTab(t.id)}
-                className={`-mb-px flex-1 border-b-2 pb-3 text-[12px] transition ${
+                className={`-mb-px flex-1 border-b-2 pb-3 pointer-coarse:min-h-11 pointer-coarse:pt-2 text-[12px] transition ${
                   tab === t.id ? 'border-blue text-blue' : 'border-transparent text-ink/55 hover:text-ink'
                 }`}
               >
@@ -637,7 +639,7 @@ function Calculator() {
   endDate.setMonth(endDate.getMonth() + months)
 
   return (
-    <section id="calculator" className="px-5 py-20 md:py-28">
+    <section id="calculator" className="px-4 py-14 sm:px-5 sm:py-20 md:py-28">
       <div className="mx-auto max-w-5xl">
         <Reveal>
           <SectionTitle
@@ -648,20 +650,20 @@ function Calculator() {
             How much could you earn?
           </SectionTitle>
         </Reveal>
-        <Reveal className="card mt-10 grid gap-6 p-5 md:grid-cols-[1.15fr_1fr] md:p-8">
-          <div className="space-y-7">
+        <Reveal className="card mt-8 grid gap-6 p-4 sm:mt-10 sm:p-5 md:grid-cols-[1.15fr_1fr] md:p-8">
+          <div className="min-w-0 space-y-7">
             <div>
               <div className="mb-3 flex justify-between text-[12px]">
                 <span className="text-ink/55">Asset</span>
                 <span className="text-ink/40">{pools.length} coins</span>
               </div>
-              <div className="thin-scroll grid max-h-[156px] grid-cols-3 gap-1.5 overflow-y-auto pr-1 sm:grid-cols-4" data-lenis-prevent>
+              <div className="thin-scroll grid max-h-[156px] grid-cols-3 gap-1.5 overflow-y-auto pr-1 max-sm:max-h-[204px] sm:grid-cols-4" data-lenis-prevent>
                 {pools.map((p) => (
                   <button
                     key={p.symbol}
                     onClick={() => setSymbol(p.symbol)}
                     aria-pressed={p.symbol === pool.symbol}
-                    className={`flex items-center gap-2 rounded-full py-1.5 pr-2 pl-1.5 text-[11px] transition ${
+                    className={`flex min-w-0 items-center gap-2 rounded-full py-1.5 pr-2 pl-1.5 text-[11px] transition pointer-coarse:min-h-11 ${
                       p.symbol === pool.symbol ? 'bg-lime' : 'bg-mist text-ink/70 hover:bg-lilac'
                     }`}
                   >
@@ -676,15 +678,15 @@ function Calculator() {
                 <span className="text-[12px] text-ink/55">Amount</span>
                 <span className="text-2xl font-medium">${amount.toLocaleString()}</span>
               </div>
-              <input type="range" min={100} max={50000} step={100} value={amount} onChange={(e) => setAmount(+e.target.value)} className="w-full" />
+              <input type="range" min={100} max={50000} step={100} value={amount} onChange={(e) => setAmount(+e.target.value)} className="w-full pointer-coarse:h-11" />
             </label>
             <div>
               <div className="mb-2 flex items-end justify-between">
                 <span className="text-[12px] text-ink/55">Period</span>
                 <span className="text-2xl font-medium">{months} mo</span>
               </div>
-              <input type="range" min={1} max={36} value={months} onChange={(e) => setMonths(+e.target.value)} className="w-full" aria-label="Period in months" />
-              <div className="mt-3 flex gap-1.5">
+              <input type="range" min={1} max={36} value={months} onChange={(e) => setMonths(+e.target.value)} className="w-full pointer-coarse:h-11" aria-label="Period in months" />
+              <div className="mt-3 flex flex-wrap gap-1.5">
                 {[1, 3, 6, 12, 24].map((m) => (
                   <Chip key={m} on={m === months} onClick={() => setMonths(m)}>
                     {m} mo
@@ -695,14 +697,14 @@ function Calculator() {
           </div>
 
           {/* Dark summary card, as in the reference's staking summary */}
-          <div className="flex flex-col rounded-3xl bg-ink p-5 text-white md:p-6">
+          <div className="flex min-w-0 flex-col rounded-3xl bg-ink p-5 text-white md:p-6">
             <div className="flex items-center justify-between text-[11px] text-white/60">
               <span>Estimated rewards</span>
               <span className="flex items-center gap-2">
                 {pool.apy.toFixed(2)}% <LiveTag live={pool.live} />
               </span>
             </div>
-            <div className="mt-2 text-4xl font-medium text-lime md:text-5xl">
+            <div className="mt-2 text-[clamp(2.25rem,1.6rem+2.4vw,3rem)] font-medium text-lime">
               <AnimatedNumber value={total - amount} prefix="$" />
             </div>
             <div className="mt-1 text-[10px] text-white/45">{pool.live ? `Live rate via ${pool.apySource}` : 'Network estimate'}</div>
@@ -744,7 +746,7 @@ const ctaIcons = ['Farming', 'Invest', 'Earn', 'Vault', 'Redeem']
 
 function About() {
   return (
-    <section id="about" className="px-5 pb-20">
+    <section id="about" className="px-4 pb-14 sm:px-5 sm:pb-20">
       <Reveal className="relative mx-auto max-w-5xl overflow-hidden rounded-[32px] bg-ink px-6 pt-10 pb-12 text-center text-white md:px-16">
         <span className="inline-block rounded-b-2xl bg-lime px-4 py-1 text-[11px] text-ink">🔥 Rewards for you 🔥</span>
         <div className="mt-6 flex justify-center gap-3 md:gap-5">
@@ -759,11 +761,11 @@ function About() {
             </div>
           ))}
         </div>
-        <h2 className="mt-8 text-3xl font-medium tracking-tight md:text-5xl">Start earning in under a minute.</h2>
+        <h2 className="mt-8 text-[clamp(1.75rem,1.1rem+2.6vw,3rem)] font-medium tracking-tight">Start earning in under a minute.</h2>
         <p className="mx-auto mt-4 max-w-lg text-[13px] text-white/55">
           Connect your wallet, choose a pool and subscribe. Your first rewards arrive tomorrow.
         </p>
-        <div className="mt-8 flex flex-wrap justify-center gap-3">
+        <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
           <SlideButton tone="lime" href="#pools">
             Get started
           </SlideButton>

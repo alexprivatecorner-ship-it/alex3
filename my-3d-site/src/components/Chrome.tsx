@@ -13,7 +13,10 @@ const pages: { label: string; href: string; page: Page }[] = [
 
 export function Nav({ page }: { page: Page }) {
   const [active, setActive] = useState('Home')
-  const [open, setOpen] = useState(false)
+  // The menu belongs to the page it was opened on, so it closes when the page changes.
+  const [openOn, setOpenOn] = useState<Page | null>(null)
+  const open = openOn === page
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((typeof v === 'function' ? v(open) : v) ? page : null)
   const { user, status } = useAuth()
 
   // On the home page, highlight whichever section is in the middle of the screen.
@@ -34,6 +37,14 @@ export function Nav({ page }: { page: Page }) {
     return () => io.disconnect()
   }, [page])
 
+  // Close the menu with Escape.
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpenOn(null)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open])
+
   // From another page, section links load the home page at that section.
   const sectionHref = (l: string) => (page === 'home' ? '' : '/') + '#' + l.toLowerCase()
   const isActive = (label: string) =>
@@ -45,9 +56,9 @@ export function Nav({ page }: { page: Page }) {
   ]
 
   return (
-    <nav className="fixed inset-x-0 top-3 z-30 px-3">
+    <nav className="fixed inset-x-0 top-2 z-30 px-2 sm:top-3 sm:px-3">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full bg-white/85 pr-1.5 pl-2.5 shadow-[0_10px_40px_-20px_rgb(40_30_80/0.5)] backdrop-blur-md">
-        <Link href="/">
+        <Link href={page === 'home' ? '#top' : '/'} aria-label="Stakra home" className="hit relative">
           <Logo />
         </Link>
         <div className="hidden items-center gap-0.5 text-[12px] lg:flex">
@@ -93,6 +104,7 @@ export function Nav({ page }: { page: Page }) {
             type="button"
             aria-label={open ? 'Close menu' : 'Open menu'}
             aria-expanded={open}
+            aria-controls="site-menu"
             onClick={() => setOpen((o) => !o)}
             className="grid h-11 w-11 place-items-center rounded-full bg-mist lg:hidden"
           >
@@ -109,7 +121,9 @@ export function Nav({ page }: { page: Page }) {
             initial={{ opacity: 0, y: -8 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
-            className="card mx-auto mt-2 grid max-w-6xl gap-1 p-2 lg:hidden"
+            id="site-menu"
+            className="card thin-scroll mx-auto mt-2 grid max-h-[calc(100dvh-5.5rem)] max-w-6xl gap-1 overflow-y-auto p-2 lg:hidden"
+            data-lenis-prevent
           >
             {links.map((l) => (
               <Link
@@ -136,6 +150,13 @@ export function Nav({ page }: { page: Page }) {
                   </Link>
                 </>
               )}
+              <SlideButton
+                href={page === 'home' ? '#calculator' : '/#calculator'}
+                onClick={() => setOpen(false)}
+                className="col-span-2 mt-1 w-full sm:hidden"
+              >
+                Launch App
+              </SlideButton>
             </div>
           </motion.div>
         )}
@@ -146,20 +167,20 @@ export function Nav({ page }: { page: Page }) {
 
 export function Footer() {
   return (
-    <footer className="px-5 pb-10">
+    <footer className="px-4 pb-10 sm:px-5">
       <div className="mx-auto max-w-6xl border-t border-ink/10 pt-8 text-[11px] text-ink/45">
         <div className="flex flex-col items-center justify-between gap-4 md:flex-row">
-          <Link href="/">
+          <Link href="/" aria-label="Stakra home" className="hit relative">
             <Logo />
           </Link>
-          <div className="flex gap-4">
-            <Link href="/news" className="hover:text-ink">
+          <div className="flex gap-6 md:gap-4">
+            <Link href="/news" className="hit relative hover:text-ink">
               News
             </Link>
-            <Link href="/about" className="hover:text-ink">
+            <Link href="/about" className="hit relative hover:text-ink">
               About
             </Link>
-            <a href="/#pools" className="hover:text-ink">
+            <a href="/#pools" className="hit relative hover:text-ink">
               Pools
             </a>
           </div>

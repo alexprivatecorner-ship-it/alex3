@@ -38,7 +38,7 @@ function Field({
           autoComplete={autoComplete}
           aria-describedby={hint ? id + '-hint' : undefined}
           required
-          className="w-full bg-transparent px-4 py-3 text-[13px] outline-none"
+          className="min-h-11 w-full bg-transparent px-4 py-3 text-[13px] outline-none"
         />
         {right}
       </span>
@@ -86,7 +86,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   }
 
   return (
-    <main className="px-5 pt-28 pb-20">
+    <main className="px-4 pt-24 pb-14 sm:px-5 sm:pt-28 sm:pb-20">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
@@ -124,7 +124,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                 key={m}
                 href={'/' + m}
                 aria-current={mode === m ? 'page' : undefined}
-                className={`rounded-full py-2.5 text-center transition ${mode === m ? 'bg-white shadow-sm' : 'text-ink/50 hover:text-ink'}`}
+                className={`grid min-h-10 place-items-center rounded-full py-2.5 text-center transition pointer-coarse:min-h-11 ${mode === m ? 'bg-white shadow-sm' : 'text-ink/50 hover:text-ink'}`}
               >
                 {m === 'login' ? 'Log in' : 'Sign up'}
               </Link>
@@ -156,7 +156,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
                 <button
                   type="button"
                   onClick={() => setShow((s) => !s)}
-                  className="mr-2 rounded-full px-3 py-1 text-[10px] text-ink/50 hover:bg-white"
+                  className="hit relative mr-2 rounded-full px-3 py-1 text-[10px] text-ink/50 hover:bg-white"
                   aria-label={show ? 'Hide password' : 'Show password'}
                 >
                   {show ? 'Hide' : 'Show'}
@@ -177,7 +177,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
           <p className="mt-6 text-center text-[11px] text-ink/55">
             {isSignup ? 'Already have an account? ' : "Don't have an account? "}
-            <Link href={isSignup ? '/login' : '/signup'} className="text-blue underline underline-offset-4">
+            <Link href={isSignup ? '/login' : '/signup'} className="hit relative text-blue underline underline-offset-4">
               {isSignup ? 'Log in' : 'Sign up free'}
             </Link>
           </p>

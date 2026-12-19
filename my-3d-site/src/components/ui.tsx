@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import { useId, useState, type ReactNode } from 'react'
+import { useId, useRef, useState, type MouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import { coinColor, coinMeta } from '../data/coinMeta'
 
@@ -30,12 +30,12 @@ export function LogoMark({ className = 'h-5 w-5' }: { className?: string }) {
 
 export function Logo() {
   return (
-    <a href="#top" className="flex items-center gap-2">
+    <span className="flex items-center gap-2">
       <span className="grid h-9 w-9 place-items-center rounded-full bg-ink text-lime">
         <LogoMark className="h-4 w-4" />
       </span>
       <span className="text-[15px] font-bold tracking-[0.08em]">STAKRA</span>
-    </a>
+    </span>
   )
 }
 
@@ -47,7 +47,9 @@ const Chevron = ({ dir = 'right' }: { dir?: 'right' | 'left' }) => (
 
 /**
  * Black pill with a blue knob on the left, like the "Slide to Subscribe"
- * control in the reference. On hover the knob slides across.
+ * control in the reference. With a mouse, the knob slides across on hover and
+ * a click works. On touch screens the knob can be swiped across: let go past
+ * 70% of the way and the button fires; otherwise it springs back. A tap works too.
  */
 export function SlideButton({
   children,
@@ -71,21 +73,79 @@ export function SlideButton({
     lime: 'bg-lime text-ink',
     paper: 'bg-white text-ink',
   }[tone]
+  const el = useRef<HTMLElement | null>(null)
+  const drag = useRef<{ x0: number; max: number; x: number; moved: boolean } | null>(null)
+  const suppressUntil = useRef(0) // ignore the browser's own click right after a drag
+  const firing = useRef(false)
+  const [dx, setDx] = useState<number | null>(null) // knob offset while dragging
+  const [held, setHeld] = useState(false) // finger still down: follow it without easing
+
+  const down = (e: PointerEvent<HTMLElement>) => {
+    // Mice get the hover slide and a click; touch and pen drag the knob.
+    if (disabled || e.button !== 0 || e.pointerType === 'mouse') return
+    const box = e.currentTarget.getBoundingClientRect()
+    const knob = box.height - 8
+    // Start a drag only from the knob, so taps elsewhere stay plain clicks.
+    if (e.clientX - box.left > knob + 12) return
+    drag.current = { x0: e.clientX, max: box.width - knob - 8, x: 0, moved: false }
+    e.currentTarget.setPointerCapture(e.pointerId)
+  }
+  const move = (e: PointerEvent<HTMLElement>) => {
+    const d = drag.current
+    if (!d) return
+    const x = Math.max(0, Math.min(d.max, e.clientX - d.x0))
+    d.x = x
+    if (x > 6) d.moved = true
+    if (d.moved) {
+      setHeld(true)
+      setDx(x)
+    }
+  }
+  const up = () => {
+    const d = drag.current
+    drag.current = null
+    setHeld(false)
+    if (!d || !d.moved) return setDx(null)
+    suppressUntil.current = performance.now() + 500
+    if (d.x >= d.max * 0.7) {
+      setDx(d.max)
+      // Run the button's own action (link, submit or onClick).
+      firing.current = true
+      el.current?.click()
+      firing.current = false
+      setTimeout(() => setDx(null), 450)
+    } else setDx(null)
+  }
+  const guardClick = (e: MouseEvent) => {
+    if (!firing.current && performance.now() < suppressUntil.current) {
+      e.preventDefault()
+      e.stopPropagation()
+    }
+  }
+
+  const dragging = dx !== null
   const inner = (
     <>
-      <span className="absolute top-1 bottom-1 left-1 grid aspect-square place-items-center rounded-full bg-blue text-white transition-[left,transform] duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:left-[calc(100%-0.25rem)] group-hover:-translate-x-full group-disabled:hidden">
+      <span
+        aria-hidden
+        style={dragging ? { transform: `translateX(${dx}px)`, transition: held ? 'none' : undefined } : undefined}
+        className="absolute top-1 bottom-1 left-1 grid aspect-square place-items-center rounded-full bg-blue text-white transition-[left,transform] duration-500 ease-[cubic-bezier(.22,1,.36,1)] group-hover:left-[calc(100%-0.25rem)] group-hover:-translate-x-full group-disabled:hidden"
+      >
         <Chevron />
       </span>
-      <span className="px-12 transition-opacity group-hover:opacity-90">{children}</span>
+      <span className="px-12 transition-opacity group-hover:opacity-90" style={dragging ? { opacity: 0.35 } : undefined}>
+        {children}
+      </span>
     </>
   )
-  const cls = `group relative inline-flex h-11 items-center justify-center overflow-hidden rounded-full text-[12px] font-medium whitespace-nowrap transition disabled:cursor-not-allowed disabled:opacity-40 ${colors} ${className}`
+  const cls = `group relative inline-flex h-11 touch-pan-y items-center justify-center overflow-hidden rounded-full text-[12px] font-medium whitespace-nowrap select-none transition disabled:cursor-not-allowed disabled:opacity-40 ${colors} ${className}`
+  const handlers = { onPointerDown: down, onPointerMove: move, onPointerUp: up, onPointerCancel: up, onClickCapture: guardClick }
   return href ? (
-    <a href={href} className={cls}>
+    <a ref={(n) => void (el.current = n)} href={href} onClick={onClick} className={cls} draggable={false} {...handlers}>
       {inner}
     </a>
   ) : (
-    <button type={type} onClick={onClick} disabled={disabled} className={cls}>
+    <button ref={(n) => void (el.current = n)} type={type} onClick={onClick} disabled={disabled} className={cls} {...handlers}>
       {inner}
     </button>
   )
@@ -93,7 +153,7 @@ export function SlideButton({
 
 /** Small round icon button (back, search, refresh). */
 export function IconButton({ children, label, onClick, href }: { children: ReactNode; label: string; onClick?: () => void; href?: string }) {
-  const cls = 'grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white transition hover:bg-blue'
+  const cls = 'hit relative grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-white transition hover:bg-blue'
   return href ? (
     <a href={href} aria-label={label} className={cls}>
       {children}
@@ -107,7 +167,7 @@ export function IconButton({ children, label, onClick, href }: { children: React
 
 /** Pill chip. `on` = lime with a tick; otherwise outlined. */
 export function Chip({ children, on, onClick, className = '' }: { children: ReactNode; on?: boolean; onClick?: () => void; className?: string }) {
-  const cls = `inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] whitespace-nowrap transition ${
+  const cls = `${onClick ? 'hit relative ' : ''}inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] whitespace-nowrap transition ${
     on ? 'border-transparent bg-lime text-ink' : 'border-ink/15 text-ink/70 hover:border-blue hover:text-blue'
   } ${className}`
   const tick = on && (
@@ -204,7 +264,7 @@ export function SectionTitle({ eyebrow, children, sub, center }: { eyebrow?: str
       {eyebrow && (
         <span className="inline-block rounded-full bg-ink px-3 py-1 text-[10px] tracking-wider text-white uppercase">{eyebrow}</span>
       )}
-      <h2 className="mt-4 text-3xl leading-tight font-medium tracking-tight md:text-5xl">{children}</h2>
+      <h2 className="mt-4 text-[clamp(1.75rem,1.1rem+2.6vw,3rem)] leading-tight font-medium tracking-tight">{children}</h2>
       {sub && <p className={`mt-3 max-w-xl text-[13px] leading-relaxed text-ink/55 ${center ? 'mx-auto' : ''}`}>{sub}</p>}
     </div>
   )

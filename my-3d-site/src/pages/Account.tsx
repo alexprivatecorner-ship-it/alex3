@@ -19,7 +19,7 @@ function Input(props: React.InputHTMLAttributes<HTMLInputElement> & { label: str
   return (
     <label className="block">
       <span className="mb-1.5 block text-[11px] text-ink/55">{label}</span>
-      <input {...rest} className="w-full rounded-2xl bg-mist px-4 py-3 text-[13px] ring-blue/40 outline-none focus:ring-2" />
+      <input {...rest} className="min-h-11 w-full rounded-2xl bg-mist px-4 py-3 text-[13px] ring-blue/40 outline-none focus:ring-2" />
     </label>
   )
 }
@@ -113,7 +113,7 @@ function Watchlist() {
                 type="button"
                 onClick={() => toggleWatch(p.symbol).catch((e) => setError(e.message))}
                 aria-label={`Remove ${p.symbol} from watchlist`}
-                className="grid h-8 w-8 place-items-center rounded-full text-[14px] text-ink/40 hover:bg-mist hover:text-rose-500"
+                className="hit relative grid h-8 w-8 shrink-0 place-items-center rounded-full text-[14px] text-ink/40 hover:bg-mist hover:text-rose-500"
               >
                 ✕
               </button>
@@ -127,7 +127,7 @@ function Watchlist() {
           value={adding}
           onChange={(e) => setAdding(e.target.value)}
           aria-label="Coin to add"
-          className="flex-1 rounded-full bg-mist px-4 py-2.5 text-[12px] outline-none"
+          className="h-11 min-w-0 flex-1 rounded-full bg-mist px-4 text-[12px] outline-none"
         >
           <option value="">Add a coin…</option>
           {others.map((p) => (
@@ -244,7 +244,7 @@ export default function Account() {
 
   if (!user) {
     return (
-      <main className="px-5 pt-28 pb-20">
+      <main className="px-4 pt-24 pb-14 sm:px-5 sm:pt-28 sm:pb-20">
         <div className="mx-auto max-w-5xl">
           {status === 'unavailable' ? (
             <div className="card p-8 text-center text-[13px] text-ink/60">Accounts are not available on this server right now.</div>
@@ -259,15 +259,15 @@ export default function Account() {
   const since = new Date(user.createdAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
 
   return (
-    <main className="px-5 pt-28 pb-20">
+    <main className="px-4 pt-24 pb-14 sm:px-5 sm:pt-28 sm:pb-20">
       <div className="mx-auto max-w-5xl">
         <Reveal className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div className="flex items-center gap-4">
-            <span className="grid h-16 w-16 place-items-center rounded-full bg-lime text-2xl font-medium">{user.name.slice(0, 1).toUpperCase()}</span>
-            <div>
+            <span className="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-lime text-2xl font-medium sm:h-16 sm:w-16">{user.name.slice(0, 1).toUpperCase()}</span>
+            <div className="min-w-0">
               <span className="inline-block rounded-full bg-ink px-3 py-1 text-[10px] tracking-wider text-white uppercase">Your account</span>
               <h1 className="mt-2 text-3xl font-medium tracking-tight md:text-4xl">Hi, {user.name}</h1>
-              <p className="mt-1 text-[11px] text-ink/50">
+              <p className="mt-1 text-[11px] break-words text-ink/50">
                 {user.email} · member since {since}
               </p>
             </div>
@@ -284,7 +284,7 @@ export default function Account() {
           </div>
         </Reveal>
 
-        <div className="mt-8 grid gap-4 md:grid-cols-2">
+        <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2 [&>*]:min-w-0">
           <Watchlist />
           <ProfileForm />
           <PasswordForm />

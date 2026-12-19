@@ -81,9 +81,9 @@ export default function About() {
   }, [])
 
   return (
-    <main className="pt-28">
+    <main className="pt-24 sm:pt-28">
       {/* Intro */}
-      <section className="px-5 pb-16">
+      <section className="px-4 pb-12 sm:px-5 sm:pb-16">
         <div className="mx-auto grid max-w-6xl items-end gap-8 md:grid-cols-[1.3fr_1fr]">
           <Reveal>
             <span className="inline-block rounded-full bg-ink px-3 py-1 text-[10px] tracking-wider text-white uppercase">About Stakra</span>
@@ -109,7 +109,7 @@ export default function About() {
       </section>
 
       {/* Values */}
-      <section className="bg-sky px-5 py-20">
+      <section className="bg-sky px-4 py-14 sm:px-5 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <SectionTitle eyebrow="What we stand for">Simple, secure and honest.</SectionTitle>
@@ -129,7 +129,7 @@ export default function About() {
       </section>
 
       {/* Sources + never */}
-      <section className="px-5 py-20">
+      <section className="px-4 py-14 sm:px-5 sm:py-20">
         <div className="mx-auto grid max-w-6xl gap-4 md:grid-cols-2">
           <Reveal className="card p-6 md:p-8">
             <h2 className="text-2xl font-medium">Where our numbers come from</h2>
@@ -172,7 +172,7 @@ export default function About() {
       </section>
 
       {/* Risks */}
-      <section className="bg-sky px-5 py-20">
+      <section className="bg-sky px-4 py-14 sm:px-5 sm:py-20">
         <div className="mx-auto max-w-6xl">
           <Reveal>
             <SectionTitle eyebrow="Know the risks" sub="Staking can earn rewards, but it is not a savings account. Read these before you stake.">
@@ -192,7 +192,7 @@ export default function About() {
       </section>
 
       {/* FAQ */}
-      <section className="px-5 py-20">
+      <section className="px-4 py-14 sm:px-5 sm:py-20">
         <div className="mx-auto grid max-w-6xl gap-8 md:grid-cols-[1fr_1.4fr]">
           <Reveal>
             <SectionTitle eyebrow="FAQ" sub="Still unsure? These are the questions people ask most.">
