@@ -2,23 +2,26 @@
 import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 'react'
 
 /**
- * A very small router: three pages (/, /news, /about) do not need a library.
+ * A very small router: a handful of pages do not need a library.
  * Netlify serves index.html for every path (see netlify.toml), and this picks
  * the page from location.pathname.
  */
-export type Page = 'home' | 'news' | 'about'
+export type Page = 'home' | 'news' | 'about' | 'login' | 'signup' | 'account'
 
 export function pageFromPath(path: string): Page {
   const p = path.replace(/\/+$/, '')
   if (p === '/news') return 'news'
   if (p === '/about') return 'about'
+  if (p === '/login') return 'login'
+  if (p === '/signup') return 'signup'
+  if (p === '/account') return 'account'
   return 'home'
 }
 
 const listeners = new Set<() => void>()
 
-export function navigate(to: string) {
-  history.pushState(null, '', new URL(to, location.href))
+export function navigate(to: string, { replace = false } = {}) {
+  history[replace ? 'replaceState' : 'pushState'](null, '', new URL(to, location.href))
   listeners.forEach((l) => l())
 }
 

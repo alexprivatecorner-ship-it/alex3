@@ -27,6 +27,9 @@ Open http://localhost:5173. Build for production with `npm run build`.
 | `src/components/Chrome.tsx` | Shared nav (with mobile menu) and footer |
 | `src/pages/News.tsx` | News page: headlines with coin filters, search, and a live market sidebar |
 | `src/pages/About.tsx` | About page: values, data sources, risks, what Stakra will never do, FAQ |
+| `src/auth/AuthProvider.tsx` | Logged-in user state and calls to the account API |
+| `src/pages/AuthPage.tsx`, `src/pages/Account.tsx` | Log in / sign up page, and the account page (watchlist, name, password, delete) |
+| `netlify/functions/auth.mjs` + `netlify/lib/auth-core.mjs` | Account API at `/api/auth/*`, storing users in Netlify Blobs |
 | `netlify/functions/news.mjs` | Netlify Function that reads the CoinDesk, Cointelegraph and Decrypt RSS feeds and returns JSON |
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
 | `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform |
@@ -58,3 +61,26 @@ three, @react-three/fiber, @react-three/drei, gsap (intro animation), framer-mot
 ## News
 
 Browsers can't read news RSS feeds directly (CORS), and the free news APIs now need a key. So `netlify/functions/news.mjs` fetches the public RSS feeds of CoinDesk, Cointelegraph and Decrypt on Netlify's servers, merges them, and returns JSON at `/.netlify/functions/news`. Netlify's CDN caches it for 10 minutes. To add a feed, add it to `FEEDS` in that file. The function only runs on Netlify (or `netlify dev`), not with `npm run dev`; there the News page shows "News is unavailable".
+
+## Accounts (log in / sign up)
+
+Pages: `/login`, `/signup`, `/account`. The backend is `netlify/functions/auth.mjs`, served at `/api/auth/*`:
+
+| Request | What it does |
+|---|---|
+| `POST /api/auth/signup` `{name, email, password}` | Create an account and sign in |
+| `POST /api/auth/login` `{email, password}` | Sign in |
+| `POST /api/auth/logout` | Sign out |
+| `GET /api/auth/me` | The signed-in user, or 401 |
+| `PATCH /api/auth/me` `{name?, watchlist?}` | Update name or watchlist |
+| `POST /api/auth/password` `{current, next}` | Change password (signs out other devices) |
+| `DELETE /api/auth/me` `{password}` | Delete the account |
+
+- **Storage:** Netlify Blobs (stores `stakra-users` and `stakra-auth-meta`), built into Netlify, so no database account is needed. You can see the stored data under *Blobs* in the Netlify dashboard.
+- **Passwords:** hashed with scrypt and a random salt. Plain passwords are never stored.
+- **Sessions:** a signed cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 days). Page scripts cannot read it.
+- **Protection:** requests that change data must come from the site itself (Origin check). After 5 wrong passwords, that email is locked for 15 minutes.
+- **Signing key:** generated on first use and kept in Blobs. To set your own, add an `AUTH_SECRET` environment variable in Netlify (a long random string); changing it signs everyone out.
+- **Not included yet:** email verification and "forgot password" (both need an email-sending service), and Google sign-in (needs a Google OAuth client).
+
+The API only runs on Netlify (or `netlify dev`). With `npm run dev`, the log in page shows that accounts are not available.

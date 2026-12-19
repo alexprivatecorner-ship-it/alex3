@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { rewardFor, termDays, usd } from '../data/pools'
 import { timeAgo, useLivePools, type LivePool } from '../live/rates'
 import { Chip, LiveTag, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
+import { useAuth } from '../auth/AuthProvider'
+import { navigate } from '../router'
 
 type Filter = 'all' | 'flexible' | 'locked' | 'stable'
 type Sort = 'live' | 'apy' | 'min' | 'name'
@@ -29,6 +31,9 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
   const paused = pool.status === 'paused'
   const options = horizons(pool)
   const [days, setDays] = useState(options[0])
+  const { user, toggleWatch } = useAuth()
+  const watched = !!user?.watchlist.includes(pool.symbol)
+  const star = () => (user ? toggleWatch(pool.symbol).catch(() => {}) : navigate('/login'))
   return (
     <motion.div
       layout
@@ -60,6 +65,18 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
         {pool.lockDays === 0 ? <Chip on>Flexible</Chip> : <Chip className="!border-transparent bg-lavender/60 !text-ink">{pool.lockDays}-day lock</Chip>}
         {paused && <Chip>Paused</Chip>}
         {trending && <LiveTag live={pool.live} />}
+        <button
+          type="button"
+          onClick={star}
+          aria-pressed={watched}
+          aria-label={watched ? `Remove ${pool.symbol} from watchlist` : `Add ${pool.symbol} to watchlist`}
+          title={user ? (watched ? 'In your watchlist' : 'Add to watchlist') : 'Log in to save coins'}
+          className={`ml-auto grid h-7 w-7 place-items-center rounded-full text-[14px] transition ${
+            watched ? 'bg-lime text-ink' : 'bg-mist text-ink/40 hover:text-ink'
+          }`}
+        >
+          {watched ? '★' : '☆'}
+        </button>
       </div>
 
       <dl className="mt-4 grid grid-cols-2 gap-3 text-[11px]">

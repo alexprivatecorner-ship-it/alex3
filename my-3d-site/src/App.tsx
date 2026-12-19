@@ -5,10 +5,13 @@ import { Footer, Nav } from './components/Chrome'
 import { scrollState } from './scroll'
 import { LiveRatesProvider } from './live/rates'
 import { usePage } from './router'
+import { AuthProvider } from './auth/AuthProvider'
 
-// News and About are separate files, loaded only when opened.
+// Pages other than home are separate files, loaded only when opened.
 const News = lazy(() => import('./pages/News'))
 const About = lazy(() => import('./pages/About'))
+const AuthPage = lazy(() => import('./pages/AuthPage'))
+const Account = lazy(() => import('./pages/Account'))
 
 export default function App() {
   const page = usePage()
@@ -44,12 +47,24 @@ export default function App() {
   }, [page])
 
   return (
-    <LiveRatesProvider>
-      <Nav page={page} />
-      <Suspense fallback={<div className="min-h-screen" />}>
-        {page === 'news' ? <News /> : page === 'about' ? <About /> : <Overlay />}
-      </Suspense>
-      <Footer />
-    </LiveRatesProvider>
+    <AuthProvider>
+      <LiveRatesProvider>
+        <Nav page={page} />
+        <Suspense fallback={<div className="min-h-screen" />}>
+          {page === 'news' ? (
+            <News />
+          ) : page === 'about' ? (
+            <About />
+          ) : page === 'login' || page === 'signup' ? (
+            <AuthPage key={page} mode={page} />
+          ) : page === 'account' ? (
+            <Account />
+          ) : (
+            <Overlay />
+          )}
+        </Suspense>
+        <Footer />
+      </LiveRatesProvider>
+    </AuthProvider>
   )
 }

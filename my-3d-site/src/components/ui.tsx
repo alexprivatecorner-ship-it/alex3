@@ -56,6 +56,7 @@ export function SlideButton({
   disabled,
   tone = 'ink',
   className = '',
+  type = 'button',
 }: {
   children: ReactNode
   href?: string
@@ -63,6 +64,7 @@ export function SlideButton({
   disabled?: boolean
   tone?: 'ink' | 'lime' | 'paper'
   className?: string
+  type?: 'button' | 'submit'
 }) {
   const colors = {
     ink: 'bg-ink text-white',
@@ -83,7 +85,7 @@ export function SlideButton({
       {inner}
     </a>
   ) : (
-    <button type="button" onClick={onClick} disabled={disabled} className={cls}>
+    <button type={type} onClick={onClick} disabled={disabled} className={cls}>
       {inner}
     </button>
   )

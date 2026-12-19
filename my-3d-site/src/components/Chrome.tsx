@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Link, type Page } from '../router'
 import { Logo, SlideButton } from './ui'
+import { useAuth } from '../auth/AuthProvider'
 
 /** Sections on the home page, then separate pages. */
 const sections = ['Home', 'Pools', 'Leaderboard', 'Calculator']
@@ -13,6 +14,7 @@ const pages: { label: string; href: string; page: Page }[] = [
 export function Nav({ page }: { page: Page }) {
   const [active, setActive] = useState('Home')
   const [open, setOpen] = useState(false)
+  const { user, status } = useAuth()
 
   // On the home page, highlight whichever section is in the middle of the screen.
   useEffect(() => {
@@ -61,7 +63,30 @@ export function Nav({ page }: { page: Page }) {
           ))}
         </div>
         <div className="flex items-center gap-1.5">
-          <SlideButton href={page === 'home' ? '#calculator' : '/#calculator'} className="!h-11">
+          {user ? (
+            <Link
+              href="/account"
+              aria-label="Your account"
+              title={user.name}
+              className={`grid h-11 w-11 place-items-center rounded-full text-[14px] font-medium transition ${
+                page === 'account' ? 'bg-ink text-lime' : 'bg-lime hover:bg-ink hover:text-lime'
+              }`}
+            >
+              {user.name.slice(0, 1).toUpperCase()}
+            </Link>
+          ) : (
+            status !== 'loading' && (
+              <Link
+                href="/login"
+                className={`hidden h-11 items-center rounded-full px-4 text-[12px] transition sm:flex ${
+                  page === 'login' || page === 'signup' ? 'bg-ink text-white' : 'bg-mist hover:bg-lilac'
+                }`}
+              >
+                Log in
+              </Link>
+            )
+          )}
+          <SlideButton href={page === 'home' ? '#calculator' : '/#calculator'} className="!h-11 max-sm:!hidden">
             Launch App
           </SlideButton>
           <button
@@ -96,6 +121,22 @@ export function Nav({ page }: { page: Page }) {
                 {l.label}
               </Link>
             ))}
+            <div className="mt-1 grid grid-cols-2 gap-1 border-t border-ink/10 pt-2">
+              {user ? (
+                <Link href="/account" onClick={() => setOpen(false)} className="col-span-2 rounded-2xl bg-lime px-4 py-3 text-center text-[13px]">
+                  Your account
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" onClick={() => setOpen(false)} className="rounded-2xl bg-mist px-4 py-3 text-center text-[13px]">
+                    Log in
+                  </Link>
+                  <Link href="/signup" onClick={() => setOpen(false)} className="rounded-2xl bg-ink px-4 py-3 text-center text-[13px] text-white">
+                    Sign up
+                  </Link>
+                </>
+              )}
+            </div>
           </motion.div>
         )}
       </AnimatePresence>
