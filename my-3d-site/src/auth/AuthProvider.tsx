@@ -44,7 +44,12 @@ async function api<T>(method: string, path: string, body?: unknown): Promise<T> 
     throw new ApiError(0, 'Could not reach the server. Check your connection.')
   }
   const isJson = res.headers.get('content-type')?.includes('application/json')
-  if (!isJson) throw new ApiError(503, 'Accounts are not available on this server.')
+  if (!isJson) {
+    // 404 = no account API here (e.g. `npm run dev`); anything else is a passing server problem.
+    if (res.status === 404 || (res.ok && res.headers.get('content-type')?.includes('text/html')))
+      throw new ApiError(503, 'Accounts are not available on this server.')
+    throw new ApiError(res.status || 500, 'The server had a problem. Please try again in a moment.')
+  }
   const data = await res.json()
   if (!res.ok) throw new ApiError(res.status, data.error ?? 'Something went wrong.')
   return data as T
@@ -60,7 +65,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(d.user)
         setStatus('in')
       })
-      .catch((e: ApiError) => setStatus(e.status === 401 ? 'out' : 'unavailable'))
+      .catch((e: ApiError) =>
+        setStatus(e.status === 401 ? 'out' : e.message.startsWith('Accounts are not available') ? 'unavailable' : 'out'),
+      )
   }, [])
 
   const signedIn = useCallback((u: User) => {
