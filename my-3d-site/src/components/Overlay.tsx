@@ -3,7 +3,7 @@ import { Canvas } from '@react-three/fiber'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion'
 import Scene from './Scene'
 import Pools, { TokenBadge } from './Pools'
-import { pools } from '../data/pools'
+import { useLivePools } from '../live/rates'
 import HeadScene from './HeadScene'
 
 /* ------------------------------------------------------------------ */
@@ -430,6 +430,7 @@ function Features() {
 }
 
 function Calculator() {
+  const { pools } = useLivePools()
   const [poolIdx, setPoolIdx] = useState(0)
   const [amount, setAmount] = useState(5000)
   const [months, setMonths] = useState(12)
@@ -439,7 +440,7 @@ function Calculator() {
   return (
     <section id="calculator" className="px-6 py-20">
       <Reveal className="mx-auto max-w-5xl">
-        <SectionHeading sub="Estimate your rewards before you stake. Rates shown are illustrative.">
+        <SectionHeading sub="Estimate your rewards before you stake. Uses live rates where available; past rates don't guarantee future rewards.">
           Rewards <span className="text-accent">Calculator</span>
         </SectionHeading>
         <div className="panel grid gap-10 rounded-[28px] p-6 md:grid-cols-[1.2fr_1fr] md:p-10">
@@ -488,7 +489,7 @@ function Calculator() {
               <div className="mt-6 space-y-2 text-sm">
                 <div className="flex justify-between">
                   <span className="text-white/55">APY</span>
-                  <span className="font-semibold">{pool.apy}%</span>
+                  <span className="font-semibold">{pool.apy.toFixed(2)}% <span className="font-mono text-[10px] text-white/45">{pool.live ? `LIVE · ${pool.apySource}` : "EST."}</span></span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-white/55">Balance after {months} mo</span>

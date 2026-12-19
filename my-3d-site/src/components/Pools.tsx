@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { pools, rewardFor, termDays, usd, type Pool } from '../data/pools'
+import { rewardFor, termDays, usd, type Pool } from '../data/pools'
+import { timeAgo, useLivePools, type LivePool } from '../live/rates'
 
 type Filter = 'all' | 'flexible' | 'locked' | 'stable'
-type Sort = 'apy' | 'min' | 'name'
+type Sort = 'live' | 'apy' | 'min' | 'name'
 
 const filters: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -23,7 +24,28 @@ export function TokenBadge({ pool, size = 'h-11 w-11 text-[10px]' }: { pool: Poo
   )
 }
 
-function PoolCard({ pool, index }: { pool: Pool; index: number }) {
+/** Tiny line chart of the last ~30 days of APY. */
+function Sparkline({ values }: { values: number[] }) {
+  if (values.length < 2) return null
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${28 - ((v - min) / span) * 24}`).join(' ')
+  const up = values[values.length - 1] >= values[0]
+  return (
+    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-8 w-24" aria-label="30-day APY trend">
+      <polyline points={pts} fill="none" stroke={up ? '#f5b13d' : '#9a9a9a'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+function formatPrice(n: number) {
+  if (n >= 1) return usd(n)
+  if (n >= 0.01) return '$' + n.toFixed(4)
+  return '$' + n.toPrecision(3)
+}
+
+function PoolCard({ pool, index }: { pool: LivePool; index: number }) {
   const days = termDays(pool)
   const paused = pool.status === 'paused'
   return (
@@ -49,21 +71,38 @@ function PoolCard({ pool, index }: { pool: Pool; index: number }) {
 
       <div className="mt-5 flex items-center gap-3">
         <TokenBadge pool={pool} />
-        <div>
+        <div className="min-w-0 flex-1">
           <div className="font-bold">{pool.name}</div>
-          <div className="text-xs text-white/45">{pool.network}</div>
+          <div className="truncate text-xs text-white/45">{pool.network}</div>
         </div>
+        {pool.price !== undefined && (
+          <div className="text-right text-xs">
+            <div className="font-semibold">{formatPrice(pool.price)}</div>
+            <div className={(pool.change24h ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
+              {(pool.change24h ?? 0) >= 0 ? '▲' : '▼'} {Math.abs(pool.change24h ?? 0).toFixed(2)}%
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="mt-6 flex items-end justify-between">
         <div>
-          <div className="text-xs text-white/45">Est. APY</div>
-          <div className="text-4xl font-black text-accent">{pool.apy}%</div>
+          <div className="flex items-center gap-2 text-xs text-white/45">
+            APY
+            {pool.live ? (
+              <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-400">LIVE</span>
+            ) : (
+              <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/45">EST.</span>
+            )}
+          </div>
+          <div className="text-4xl font-black text-accent">{pool.apy.toFixed(2)}%</div>
         </div>
-        <div className="text-right font-mono text-[11px] text-white/50">
-          {pool.lockDays ? `${pool.lockDays}-day lock` : 'Flexible'}
+        <div className="flex flex-col items-end gap-1">
+          {pool.apyHistory && <Sparkline values={pool.apyHistory} />}
+          <span className="font-mono text-[11px] text-white/50">{pool.lockDays ? `${pool.lockDays}-day lock` : 'Flexible'}</span>
         </div>
       </div>
+      <div className="mt-1 h-4 text-[11px] text-white/35">{pool.apySource ? `via ${pool.apySource}` : 'Network estimate'}</div>
 
       <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-white/[0.07] py-4 text-xs">
         <div>
@@ -101,8 +140,14 @@ function PoolCard({ pool, index }: { pool: Pool; index: number }) {
 }
 
 export default function Pools() {
+  const { pools, status, updatedAt, refreshing, refresh } = useLivePools()
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => tick((n) => n + 1), 30_000) // keep "x min ago" fresh
+    return () => clearInterval(id)
+  }, [])
   const [filter, setFilter] = useState<Filter>('all')
-  const [sort, setSort] = useState<Sort>('apy')
+  const [sort, setSort] = useState<Sort>('live')
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
 
@@ -115,11 +160,12 @@ export default function Pools() {
       .filter((p) => !q || p.symbol.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
       .sort((a, b) => {
         if (a.status !== b.status) return a.status === 'active' ? -1 : 1
-        if (sort === 'apy') return b.apy - a.apy
+        if (sort === 'live' && a.live !== b.live) return a.live ? -1 : 1
+        if (sort === 'apy' || sort === 'live') return b.apy - a.apy
         if (sort === 'min') return a.min - b.min
         return a.name.localeCompare(b.name)
       })
-  }, [filter, sort, query])
+  }, [pools, filter, sort, query])
 
   const visible = showAll || query ? list : list.slice(0, 8)
   const activeCount = pools.filter((p) => p.status === 'active').length
@@ -134,8 +180,30 @@ export default function Pools() {
               {pools.length} coins. <span className="text-accent">One dashboard.</span>
             </h2>
             <p className="mt-3 text-sm text-white/50">
-              {activeCount} pools open now. Rates are illustrative yearly figures and change with each network.
+              {activeCount} pools open now. {pools.filter((p) => p.live).length} rates are live from DefiLlama; the
+              rest are network estimates. Prices from CoinGecko.
             </p>
+            <div className="mt-3 flex items-center gap-3 font-mono text-[11px]">
+              <span
+                className={`flex items-center gap-1.5 ${
+                  status === 'offline' ? 'text-rose-400' : status === 'loading' ? 'text-white/50' : 'text-emerald-400'
+                }`}
+              >
+                <span className={`h-1.5 w-1.5 rounded-full bg-current ${status === 'loading' || refreshing ? 'animate-pulse' : ''}`} />
+                {status === 'loading'
+                  ? 'Loading live rates…'
+                  : status === 'offline'
+                    ? 'Live data unavailable, showing estimates'
+                    : `Updated ${updatedAt ? timeAgo(updatedAt) : ''}`}
+              </span>
+              <button
+                onClick={refresh}
+                disabled={refreshing}
+                className="border border-white/15 px-2 py-0.5 text-white/60 transition hover:border-accent hover:text-accent disabled:opacity-40"
+              >
+                {refreshing ? 'Refreshing…' : '↻ Refresh'}
+              </button>
+            </div>
           </div>
           <div className="flex flex-col gap-3 sm:flex-row">
             <input
@@ -149,6 +217,7 @@ export default function Pools() {
               onChange={(e) => setSort(e.target.value as Sort)}
               className="rounded-full border border-white/15 bg-ink px-4 py-2.5 text-sm outline-none focus:border-accent"
             >
+              <option value="live">Live rates first</option>
               <option value="apy">Highest APY</option>
               <option value="min">Lowest minimum</option>
               <option value="name">Name A–Z</option>

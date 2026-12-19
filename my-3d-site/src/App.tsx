@@ -3,6 +3,7 @@ import { Leva } from 'leva'
 import Lenis from 'lenis'
 import Overlay from './components/Overlay'
 import { scrollState } from './scroll'
+import { LiveRatesProvider } from './live/rates'
 
 export default function App() {
   // Smooth scrolling; its progress also turns the 3D platform.
@@ -25,7 +26,9 @@ export default function App() {
     <>
       {/* Live tweak panel: open the dev server with ?debug to show it. */}
       <Leva collapsed hidden={!(import.meta.env.DEV && location.search.includes('debug'))} />
-      <Overlay />
+      <LiveRatesProvider>
+        <Overlay />
+      </LiveRatesProvider>
     </>
   )
 }
