@@ -1,10 +1,13 @@
-import { Suspense, useEffect, useState, type ReactNode } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { Suspense, lazy, useEffect, useState, type ReactNode } from 'react'
+import { useInView } from '../hooks/useInView'
 import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion'
-import Scene from './Scene'
 import Pools, { TokenBadge } from './Pools'
 import { useLivePools } from '../live/rates'
-import HeadScene from './HeadScene'
+
+// The 3D scenes (three.js and friends) load as separate files after the page
+// text, so the hero copy appears without waiting for them.
+const HeroCanvas = lazy(() => import('./HeroCanvas'))
+const PlatformCanvas = lazy(() => import('./PlatformCanvas'))
 
 /* ------------------------------------------------------------------ */
 /* Data (illustrative figures for the design, not live rates)          */
@@ -203,6 +206,7 @@ const SendIcon = (
 )
 
 function Hero() {
+  const view = useInView<HTMLDivElement>('0px')
   return (
     <section id="home" className="grid-bg relative min-h-screen overflow-hidden px-6 pt-28 pb-10">
       <span id="top" className="absolute top-0" />
@@ -221,12 +225,10 @@ function Hero() {
 
         <div className="relative flex-1">
           {/* 3D head */}
-          <div className="absolute inset-x-0 -top-4 bottom-0 md:-top-10">
-            <Canvas dpr={[1, 2]} gl={{ alpha: true, antialias: true }} camera={{ position: [0, 0.15, 6.2], fov: 38 }}>
-              <Suspense fallback={null}>
-                <HeadScene />
-              </Suspense>
-            </Canvas>
+          <div ref={view.ref} className="absolute inset-x-0 -top-4 bottom-0 md:-top-10">
+            <Suspense fallback={null}>
+              <HeroCanvas active={view.visible} />
+            </Suspense>
           </div>
 
           {/* Side copy */}
@@ -274,22 +276,18 @@ const steps = [
 ]
 
 function Platform() {
+  const view = useInView<HTMLDivElement>('50px')
   return (
     <section id="platform" className="px-6 py-20">
       <div className="mx-auto grid max-w-6xl items-center gap-6 md:grid-cols-[1.1fr_1fr]">
-        <div className="relative h-[420px] md:h-[560px]">
+        <div ref={view.ref} className="relative h-[420px] md:h-[560px]">
           <div className="absolute inset-[18%] rounded-full bg-accent/15 blur-[90px]" />
-          <Canvas
-            className="!absolute inset-0"
-            dpr={[1, 2]}
-            gl={{ alpha: true, antialias: true }}
-            camera={{ position: [9.5, 7.6, 9.5], fov: 30 }}
-            onCreated={({ camera }) => camera.lookAt(0, 0.7, 0)}
-          >
+          {/* Only load the platform once it is about to scroll into view */}
+          {view.near && (
             <Suspense fallback={null}>
-              <Scene />
+              <PlatformCanvas active={view.visible} />
             </Suspense>
-          </Canvas>
+          )}
         </div>
         <Reveal>
           <p className="font-mono text-xs tracking-[0.3em] text-accent">[ HOW IT WORKS ]</p>

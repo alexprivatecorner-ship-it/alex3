@@ -31,14 +31,34 @@ function useHeadNetwork(geometry: THREE.BufferGeometry, count = 2200, maxLinks =
       sizes[i] = i % 13 === 0 ? 3 : 1
     })
 
-    // Join each point to its nearest neighbours.
+    // Join each point to its nearest neighbours. Points are bucketed into a
+    // grid of maxDist-sized cells so each point only checks the 27 cells
+    // around it, not every other point.
+    const cell = (v: number) => Math.floor(v / maxDist)
+    const key = (x: number, y: number, z: number) => `${x},${y},${z}`
+    const grid = new Map<string, number[]>()
+    pts.forEach((v, i) => {
+      const k = key(cell(v.x), cell(v.y), cell(v.z))
+      const bucket = grid.get(k)
+      if (bucket) bucket.push(i)
+      else grid.set(k, [i])
+    })
+
     const lines: number[] = []
     for (let i = 0; i < count; i++) {
       const near: [number, number][] = []
-      for (let j = i + 1; j < count; j++) {
-        const d = pts[i].distanceToSquared(pts[j])
-        if (d < maxDist * maxDist) near.push([d, j])
-      }
+      const cx = cell(pts[i].x)
+      const cy = cell(pts[i].y)
+      const cz = cell(pts[i].z)
+      for (let dx = -1; dx <= 1; dx++)
+        for (let dy = -1; dy <= 1; dy++)
+          for (let dz = -1; dz <= 1; dz++) {
+            for (const j of grid.get(key(cx + dx, cy + dy, cz + dz)) ?? []) {
+              if (j <= i) continue
+              const d = pts[i].distanceToSquared(pts[j])
+              if (d < maxDist * maxDist) near.push([d, j])
+            }
+          }
       near.sort((a, b) => a[0] - b[0])
       for (const [, j] of near.slice(0, maxLinks)) lines.push(...pts[i].toArray(), ...pts[j].toArray())
     }
@@ -62,7 +82,22 @@ function Head() {
     gltf.scene.traverse((o) => {
       if ((o as THREE.Mesh).isMesh && !mesh) mesh = o as THREE.Mesh
     })
-    const g = mesh!.geometry.clone()
+    // The model is meshopt-compressed with quantized (int16) positions and a
+    // node transform that scales them back. Copy them out as plain floats with
+    // that transform applied, so the edits below cannot overflow.
+    const src = mesh!.geometry
+    const pos = src.getAttribute('position')
+    const floats = new Float32Array(pos.count * 3)
+    for (let i = 0; i < pos.count; i++) {
+      floats[i * 3] = pos.getX(i)
+      floats[i * 3 + 1] = pos.getY(i)
+      floats[i * 3 + 2] = pos.getZ(i)
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(floats, 3))
+    if (src.index) g.setIndex(src.index.clone())
+    mesh!.updateWorldMatrix(true, false)
+    g.applyMatrix4(mesh!.matrixWorld)
     g.computeBoundingBox()
     const box = g.boundingBox!
     const c = box.getCenter(new THREE.Vector3())

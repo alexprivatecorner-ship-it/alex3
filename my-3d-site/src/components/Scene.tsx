@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { Float, RoundedBox, Sparkles } from '@react-three/drei'
-import { useControls } from 'leva'
 import gsap from 'gsap'
 import * as THREE from 'three'
 import { scrollState } from '../scroll'
@@ -60,7 +59,7 @@ function Token({ position, color, h = 0.6 }: { position: [number, number, number
 function Pedestal() {
   const coin = useRef<THREE.Group>(null!)
   const beams = useRef<THREE.Group>(null!)
-  const { glow } = useControls('Hologram', { glow: { value: 2.2, min: 0, max: 6, step: 0.1 } })
+  const glow = 2.2 // hologram brightness
 
   const beamData = useMemo(
     () =>

@@ -21,12 +21,13 @@ Open http://localhost:5173. Build for production with `npm run build`.
 | `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
 | `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas), leaderboard, feature tabs, rewards calculator, CTA, footer |
 | `src/index.css` | Theme colours, fonts, outlined headline, hexagon buttons, teal panels |
-| `src/App.tsx` | Lenis smooth scroll and the Leva tweak panel |
+| `src/App.tsx` | Lenis smooth scroll and the live-rates provider |
+| `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
 | `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform |
 
-## Tweaking
+## Performance
 
-Run the dev server and open http://localhost:5173/?debug to show a Leva panel for the hologram glow.
+The 3D code loads in separate chunks after the page text; the platform scene loads only when scrolled near; both canvases stop rendering when off screen. `public/models/head.glb` is meshopt-compressed (gltf-transform `optimize --compress meshopt`), so `HeadScene.tsx` de-quantizes its positions before use.
 
 ## Credits
 
@@ -45,4 +46,4 @@ The leaderboard and the platform totals are still placeholders.
 
 ## Stack
 
-three, @react-three/fiber, @react-three/drei, gsap (intro animation), framer-motion (reveals, tabs, counters), lenis (smooth scroll), Tailwind CSS v4, leva.
+three, @react-three/fiber, @react-three/drei, gsap (intro animation), framer-motion (reveals, tabs, counters), lenis (smooth scroll), Tailwind CSS v4. (leva is installed for local tweaking but not used in the site.)

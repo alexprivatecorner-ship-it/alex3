@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { Leva } from 'leva'
 import Lenis from 'lenis'
 import Overlay from './components/Overlay'
 import { scrollState } from './scroll'
@@ -24,8 +23,6 @@ export default function App() {
 
   return (
     <>
-      {/* Live tweak panel: open the dev server with ?debug to show it. */}
-      <Leva collapsed hidden={!(import.meta.env.DEV && location.search.includes('debug'))} />
       <LiveRatesProvider>
         <Overlay />
       </LiveRatesProvider>
