@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from '
 import { useInView } from '../hooks/useInView'
 import Pools from './Pools'
 import { timeAgo, useLivePools } from '../live/rates'
-import { Chip, IconButton, LiveTag, Logo, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
+import { Chip, IconButton, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
 
 // The 3D scenes (three.js and friends) load as separate files after the page
 // text, so the copy appears without waiting for them.
@@ -41,53 +41,8 @@ const SearchIcon = (
 )
 
 /* ------------------------------------------------------------------ */
-/* Nav and ticker                                                      */
+/* Ticker                                                      */
 /* ------------------------------------------------------------------ */
-
-const navLinks = ['Home', 'Platform', 'Pools', 'Leaderboard', 'Calculator']
-
-function Nav() {
-  const [active, setActive] = useState('Home')
-
-  // Highlight the link of whichever section is in the middle of the screen.
-  useEffect(() => {
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          if (e.isIntersecting) setActive(navLinks.find((l) => l.toLowerCase() === e.target.id) ?? 'Home')
-        }
-      },
-      { rootMargin: '-45% 0px -50% 0px' },
-    )
-    navLinks.forEach((l) => {
-      const el = document.getElementById(l.toLowerCase())
-      if (el) io.observe(el)
-    })
-    return () => io.disconnect()
-  }, [])
-
-  return (
-    <nav className="fixed inset-x-0 top-3 z-30 px-3">
-      <div className="mx-auto flex h-14 max-w-6xl items-center justify-between rounded-full bg-white/85 pr-1.5 pl-2.5 shadow-[0_10px_40px_-20px_rgb(40_30_80/0.5)] backdrop-blur-md">
-        <Logo />
-        <div className="hidden items-center gap-1 text-[12px] md:flex">
-          {navLinks.map((l) => (
-            <a
-              key={l}
-              href={`#${l.toLowerCase()}`}
-              className={`rounded-full px-3.5 py-1.5 transition ${active === l ? 'bg-ink text-white' : 'text-ink/60 hover:text-ink'}`}
-            >
-              {l}
-            </a>
-          ))}
-        </div>
-        <SlideButton href="#calculator" className="!h-11">
-          Launch App
-        </SlideButton>
-      </div>
-    </nav>
-  )
-}
 
 function Ticker() {
   const { pools } = useLivePools()
@@ -749,25 +704,9 @@ function About() {
   )
 }
 
-function Footer() {
-  return (
-    <footer className="px-5 pb-10">
-      <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 border-t border-ink/10 pt-8 text-[11px] text-ink/45 md:flex-row">
-        <Logo />
-        <span className="text-center">
-          Rates are live or estimated, not guaranteed. Staking involves risk. Head model: Lee Perry-Smith scan by Infinite
-          Realities, CC BY 3.0.
-        </span>
-        <span>© 2026 Stakra</span>
-      </div>
-    </footer>
-  )
-}
-
 export default function Overlay() {
   return (
     <main className="relative">
-      <Nav />
       <Hero />
       <Platform />
       <Pools />
@@ -775,7 +714,6 @@ export default function Overlay() {
       <Features />
       <Calculator />
       <About />
-      <Footer />
     </main>
   )
 }

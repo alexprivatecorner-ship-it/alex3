@@ -22,7 +22,12 @@ Open http://localhost:5173. Build for production with `npm run build`.
 | `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas), leaderboard, feature tabs, rewards calculator, CTA, footer |
 | `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation |
 | `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, coin icon, sparkline, section titles |
-| `src/App.tsx` | Lenis smooth scroll and the live-rates provider |
+| `src/App.tsx` | Lenis smooth scroll, the live-rates provider, and which page to show |
+| `src/router.tsx` | Tiny router for `/`, `/news` and `/about` (Netlify serves `index.html` for every path) |
+| `src/components/Chrome.tsx` | Shared nav (with mobile menu) and footer |
+| `src/pages/News.tsx` | News page: headlines with coin filters, search, and a live market sidebar |
+| `src/pages/About.tsx` | About page: values, data sources, risks, what Stakra will never do, FAQ |
+| `netlify/functions/news.mjs` | Netlify Function that reads the CoinDesk, Cointelegraph and Decrypt RSS feeds and returns JSON |
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
 | `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform |
 
@@ -49,3 +54,7 @@ The leaderboard ranks those same live pools by total staked (TVL), with 30-day c
 ## Stack
 
 three, @react-three/fiber, @react-three/drei, gsap (intro animation), framer-motion (reveals, tabs, counters), lenis (smooth scroll), Tailwind CSS v4. (leva is installed for local tweaking but not used in the site.)
+
+## News
+
+Browsers can't read news RSS feeds directly (CORS), and the free news APIs now need a key. So `netlify/functions/news.mjs` fetches the public RSS feeds of CoinDesk, Cointelegraph and Decrypt on Netlify's servers, merges them, and returns JSON at `/.netlify/functions/news`. Netlify's CDN caches it for 10 minutes. To add a feed, add it to `FEEDS` in that file. The function only runs on Netlify (or `netlify dev`), not with `npm run dev`; there the News page shows "News is unavailable".

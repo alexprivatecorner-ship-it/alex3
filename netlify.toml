@@ -17,3 +17,9 @@
   for = "/models/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# /news and /about are handled in the browser: serve the app for every path.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
