@@ -84,7 +84,7 @@ function Hero() {
       <span id="top" className="absolute top-0" />
       <Ticker />
 
-      <div className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-10 pb-16 md:grid-cols-[1fr_1.05fr] md:pt-16 md:pb-[220px]">
+      <div className="mx-auto grid max-w-6xl items-center gap-6 px-5 pt-10 pb-16 md:grid-cols-[1fr_1.05fr] md:pt-16 md:pb-[280px]">
         <div className="relative z-10">
           <Reveal>
             <span className="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-[11px]">
