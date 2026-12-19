@@ -1,5 +1,5 @@
 /* eslint-disable react-refresh/only-export-components */
-import type { ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
 import type { Pool } from '../data/pools'
 
@@ -172,6 +172,69 @@ export function SectionTitle({ eyebrow, children, sub, center }: { eyebrow?: str
       )}
       <h2 className="mt-4 text-3xl leading-tight font-medium tracking-tight md:text-5xl">{children}</h2>
       {sub && <p className={`mt-3 max-w-xl text-[13px] leading-relaxed text-ink/55 ${center ? 'mx-auto' : ''}`}>{sub}</p>}
+    </div>
+  )
+}
+
+/**
+ * Area line chart with a hover read-out, like the balance chart in the
+ * reference. `values` are daily points, oldest first.
+ */
+export function AreaChart({
+  values,
+  format = (v: number) => v.toFixed(2) + '%',
+  className = 'h-24 w-full',
+}: {
+  values: number[]
+  format?: (v: number) => string
+  className?: string
+}) {
+  const [hover, setHover] = useState<number | null>(null)
+  const gid = 'area' + useId().replace(/[^a-zA-Z0-9]/g, '')
+  if (values.length < 2) return null
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min || 1
+  const W = 100
+  const H = 40
+  const x = (i: number) => (i / (values.length - 1)) * W
+  const y = (v: number) => H - 3 - ((v - min) / span) * (H - 8)
+  const line = values.map((v, i) => `${x(i)},${y(v)}`).join(' ')
+  const area = `0,${H} ${line} ${W},${H}`
+  const i = hover ?? values.length - 1
+  const daysAgo = values.length - 1 - i
+
+  return (
+    <div
+      className={`relative select-none ${className}`}
+      onPointerMove={(e) => {
+        const r = e.currentTarget.getBoundingClientRect()
+        setHover(Math.round(((e.clientX - r.left) / r.width) * (values.length - 1)))
+      }}
+      onPointerLeave={() => setHover(null)}
+    >
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
+        <defs>
+          <linearGradient id={gid} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="#2a3bff" stopOpacity="0.28" />
+            <stop offset="1" stopColor="#c4aef5" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <polygon points={area} fill={`url(#${gid})`} />
+        <polyline points={line} fill="none" stroke="#2a3bff" strokeWidth="1.6" vectorEffect="non-scaling-stroke" strokeLinejoin="round" />
+        <line x1={x(i)} x2={x(i)} y1="0" y2={H} stroke="#111114" strokeOpacity="0.15" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
+      </svg>
+      {/* Dot drawn in HTML so it stays round when the chart stretches */}
+      <span
+        className="pointer-events-none absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-blue shadow"
+        style={{ left: `${x(i)}%`, top: `${(y(values[i]) / H) * 100}%` }}
+      />
+      <span
+        className="pointer-events-none absolute -top-1 rounded-full bg-ink px-2 py-0.5 text-[9px] whitespace-nowrap text-white"
+        style={{ left: `${Math.min(Math.max(x(i), 14), 86)}%`, transform: 'translate(-50%, -100%)' }}
+      >
+        {format(values[i])} · {daysAgo === 0 ? 'today' : `${daysAgo}d ago`}
+      </span>
     </div>
   )
 }

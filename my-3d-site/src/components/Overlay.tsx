@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from '
 import { useInView } from '../hooks/useInView'
 import Pools from './Pools'
 import { timeAgo, useLivePools } from '../live/rates'
-import { Chip, IconButton, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
+import { AreaChart, Chip, IconButton, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
 
 // The 3D scenes (three.js and friends) load as separate files after the page
 // text, so the copy appears without waiting for them.
@@ -133,9 +133,9 @@ function Hero() {
         </div>
 
         {/* 3D head with app-style cards floating over it */}
-        <div className="relative h-[460px] md:h-[600px]">
-          <div className="absolute inset-[12%] rounded-full bg-lavender/60 blur-[70px]" />
-          <div ref={view.ref} className="absolute inset-0">
+        <div className="relative h-[860px] md:h-[600px]">
+          <div className="absolute inset-x-[12%] top-[6%] h-[360px] rounded-full bg-lavender/60 blur-[70px] md:inset-[12%] md:h-auto" />
+          <div ref={view.ref} className="absolute inset-x-0 top-0 h-[440px] md:inset-0 md:h-auto">
             <Suspense fallback={null}>
               <HeroCanvas active={view.visible} />
             </Suspense>
@@ -161,27 +161,99 @@ function Hero() {
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1 }}
-            className="card absolute right-0 bottom-0 w-[260px] p-4"
+            className="absolute right-0 bottom-0"
           >
-            <div className="mb-3 flex items-center justify-between">
-              <span className="text-[12px]">Earn</span>
-              <IconButton label="Search coins" href="#pools">
-                {SearchIcon}
-              </IconButton>
-            </div>
-            <div className="space-y-1.5">
-              {(recommended.length ? recommended : pools.slice(0, 5)).map((p) => (
-                <div key={p.symbol} className="flex items-center gap-2 rounded-xl bg-mist px-2 py-1.5">
-                  <TokenBadge pool={p} size="h-6 w-6 text-[7px]" />
-                  <span className="flex-1 text-[11px]">{p.symbol}</span>
-                  <span className="text-[11px] text-blue">APR {p.apy.toFixed(2)}%</span>
-                </div>
-              ))}
-            </div>
+            <EarnCard />
           </motion.div>
         </div>
       </div>
     </section>
+  )
+}
+
+/** Hero "Earn" card: top live rates; tap one to see its 30-day APY chart. */
+function EarnCard() {
+  const { pools } = useLivePools()
+  const live = pools.filter((p) => p.live && p.status === 'active').sort((a, b) => b.apy - a.apy)
+  const withHistory = live.find((p) => (p.apyHistory?.length ?? 0) > 1)
+  let list = (live.length ? live : pools).slice(0, 5)
+  // Make sure at least one row has a chart to show.
+  if (withHistory && !list.includes(withHistory)) list = [...list.slice(0, 4), withHistory]
+  const [picked, setPicked] = useState<string>()
+  const [range, setRange] = useState<7 | 30>(30)
+  const sel = list.find((p) => p.symbol === picked) ?? withHistory ?? list[0]
+  const hist = sel?.apyHistory?.slice(-range)
+  const delta = hist && hist.length > 1 ? hist[hist.length - 1] - hist[0] : undefined
+
+  return (
+    <div className="card w-[300px] p-4">
+      <div className="flex items-center justify-between">
+        <span className="text-[12px]">Earn</span>
+        <IconButton label="Search coins" href="#pools">
+          {SearchIcon}
+        </IconButton>
+      </div>
+
+      {sel && (
+        <div className="mt-3 rounded-2xl bg-mist p-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <TokenBadge pool={sel} size="h-8 w-8 text-[8px]" />
+              <div>
+                <div className="text-[12px]">{sel.symbol}</div>
+                <div className="text-[9px] text-ink/45">{sel.apySource ?? sel.name}</div>
+              </div>
+            </div>
+            <div className="text-right">
+              <div className="text-[18px] leading-none font-medium text-blue">{sel.apy.toFixed(2)}%</div>
+              {delta !== undefined ? (
+                <div className={`mt-1 text-[9px] ${delta >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
+                  {delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(2)} pts · {range}d
+                </div>
+              ) : (
+                <div className="mt-1">
+                  <LiveTag live={sel.live} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          {hist && hist.length > 1 ? (
+            <>
+              <AreaChart values={hist} className="mt-5 h-20 w-full" />
+              <div className="mt-2 flex justify-end gap-1">
+                {([7, 30] as const).map((r) => (
+                  <Chip key={r} on={range === r} onClick={() => setRange(r)} className="!px-2 !py-0.5 !text-[9px]">
+                    {r}D
+                  </Chip>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="mt-3 grid h-[104px] place-items-center rounded-xl border border-dashed border-ink/15 px-4 text-center text-[10px] text-ink/45">
+              Live network rate. This source has no daily history to chart.
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="mt-2 space-y-1">
+        {list.map((p) => (
+          <button
+            key={p.symbol}
+            type="button"
+            onClick={() => setPicked(p.symbol)}
+            aria-pressed={p === sel}
+            className={`flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition ${p === sel ? 'bg-lime' : 'hover:bg-mist'}`}
+          >
+            <TokenBadge pool={p} size="h-6 w-6 text-[7px]" />
+            <span className="flex-1 text-[11px]">{p.symbol}</span>
+            {(p.apyHistory?.length ?? 0) > 1 && <Sparkline values={p.apyHistory!} className="h-4 w-10" />}
+            <span className={`w-[78px] text-right text-[11px] ${p === sel ? 'text-ink' : 'text-blue'}`}>APR {p.apy.toFixed(2)}%</span>
+          </button>
+        ))}
+      </div>
+    </div>
   )
 }
 
