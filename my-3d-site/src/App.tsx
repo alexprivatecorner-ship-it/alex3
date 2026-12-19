@@ -1,15 +1,13 @@
-import { Suspense, useEffect } from 'react'
-import { Canvas } from '@react-three/fiber'
+import { useEffect } from 'react'
 import { Leva } from 'leva'
 import Lenis from 'lenis'
-import Scene from './components/Scene'
 import Overlay from './components/Overlay'
 import { scrollState } from './scroll'
 
 export default function App() {
-  // Smooth scrolling; its progress feeds the 3D camera.
+  // Smooth scrolling; its progress also turns the 3D platform.
   useEffect(() => {
-    const lenis = new Lenis({ lerp: 0.08, anchors: true })
+    const lenis = new Lenis({ lerp: 0.08, anchors: { offset: -64 } })
     lenis.on('scroll', (l: Lenis) => {
       scrollState.progress = l.progress || 0
     })
@@ -25,17 +23,8 @@ export default function App() {
 
   return (
     <>
-      {/* Live tweak panel: shown in dev, hidden in production builds. */}
-      <Leva collapsed hidden={!import.meta.env.DEV} />
-
-      <div className="fixed inset-0 z-0">
-        <Canvas camera={{ position: [0, 0, 7], fov: 45 }} dpr={[1, 2]}>
-          <Suspense fallback={null}>
-            <Scene />
-          </Suspense>
-        </Canvas>
-      </div>
-
+      {/* Live tweak panel: open the dev server with ?debug to show it. */}
+      <Leva collapsed hidden={!(import.meta.env.DEV && location.search.includes('debug'))} />
       <Overlay />
     </>
   )
