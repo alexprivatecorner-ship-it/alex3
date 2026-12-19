@@ -21,7 +21,8 @@ Open http://localhost:5173. Build for production with `npm run build`.
 | `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
 | `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas), leaderboard, feature tabs, rewards calculator, CTA, footer |
 | `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation |
-| `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, coin icon, sparkline, section titles |
+| `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, `CoinIcon`, sparkline, section titles |
+| `src/data/coinMeta.ts` + `public/coins/` | Each coin's name, logo file and brand colour. To add a coin's look: put its logo in `public/coins/` and add one line. `CoinIcon` falls back to a coloured badge if a logo is missing |
 | `src/App.tsx` | Lenis smooth scroll, the live-rates provider, and which page to show |
 | `src/router.tsx` | Tiny router for `/`, `/news` and `/about` (Netlify serves `index.html` for every path) |
 | `src/components/Chrome.tsx` | Shared nav (with mobile menu) and footer |

@@ -1,7 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
 import { useId, useState, type ReactNode } from 'react'
 import { motion } from 'framer-motion'
-import type { Pool } from '../data/pools'
+import { coinColor, coinMeta } from '../data/coinMeta'
 
 /** Fade and rise into view once. */
 export function Reveal({ children, className = '', delay = 0 }: { children: ReactNode; className?: string; delay?: number }) {
@@ -128,11 +128,45 @@ export function Chip({ children, on, onClick, className = '' }: { children: Reac
   )
 }
 
-/** Flat round coin icon in the coin's colour. */
-export function TokenBadge({ pool, size = 'h-9 w-9 text-[10px]' }: { pool: Pool; size?: string }) {
+/**
+ * A coin's official logo in a circle, served from public/coins/.
+ * If the coin has no logo or the image fails, it shows the coloured circle
+ * with the ticker instead, so there is never a broken image.
+ * `priority` loads it at once (for the first screen); otherwise it loads lazily.
+ */
+export function CoinIcon({ ticker, size = 36, priority = false }: { ticker: string; size?: number; priority?: boolean }) {
+  const meta = coinMeta[ticker]
+  // Remember which ticker failed, so a reused icon showing another coin tries again.
+  const [failed, setFailed] = useState<string | null>(null)
+  const box = { width: size, height: size }
+
+  if (!meta || failed === ticker) {
+    const text = Math.round(size * 0.28)
+    return (
+      <span
+        role="img"
+        aria-label={`${meta?.name ?? ticker} logo`}
+        className="grid shrink-0 place-items-center rounded-full font-bold text-white"
+        style={{ ...box, background: coinColor(ticker), fontSize: size < 22 ? 0 : text }}
+      >
+        <span aria-hidden className={ticker.length > 3 ? 'scale-[0.8] tracking-tighter' : ''}>{ticker.slice(0, 5)}</span>
+      </span>
+    )
+  }
+
   return (
-    <span className={`grid shrink-0 place-items-center rounded-full font-bold text-white ${size}`} style={{ background: pool.color }}>
-      <span className={pool.symbol.length > 3 ? 'scale-[0.8] tracking-tighter' : ''}>{pool.symbol.slice(0, 5)}</span>
+    <span className="relative block shrink-0 rounded-full bg-mist shadow-[0_0_0_1px_rgba(0,0,0,0.06)]" style={box}>
+      <img
+        src={meta.logo}
+        alt={`${meta.name} logo`}
+        width={size}
+        height={size}
+        loading={priority ? 'eager' : 'lazy'}
+        decoding="async"
+        draggable={false}
+        onError={() => setFailed(ticker)}
+        className="block h-full w-full rounded-full object-contain"
+      />
     </span>
   )
 }

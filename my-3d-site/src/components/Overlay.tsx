@@ -3,7 +3,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from '
 import { useInView } from '../hooks/useInView'
 import Pools from './Pools'
 import { timeAgo, useLivePools } from '../live/rates'
-import { AreaChart, Chip, IconButton, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
+import { AreaChart, Chip, CoinIcon, IconButton, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline } from './ui'
 
 // The 3D scenes (three.js and friends) load as separate files after the page
 // text, so the copy appears without waiting for them.
@@ -148,7 +148,7 @@ function Hero() {
               transition={{ delay: 0.8 }}
               className="card absolute top-4 left-0 flex items-center gap-3 !rounded-2xl px-3 py-2.5"
             >
-              <TokenBadge pool={best} size="h-8 w-8 text-[9px]" />
+              <CoinIcon ticker={best.symbol} size={32} priority />
               <div>
                 <div className="text-[10px] text-ink/45">Est. APR · {best.symbol}</div>
                 <div className="text-[15px] font-medium text-blue">{best.apy.toFixed(2)}%</div>
@@ -198,7 +198,7 @@ function EarnCard() {
         <div className="mt-3 rounded-2xl bg-mist p-3">
           <div className="flex items-start justify-between gap-2">
             <div className="flex items-center gap-2">
-              <TokenBadge pool={sel} size="h-8 w-8 text-[8px]" />
+              <CoinIcon ticker={sel.symbol} size={32} priority />
               <div>
                 <div className="text-[12px]">{sel.symbol}</div>
                 <div className="text-[9px] text-ink/45">{sel.apySource ?? sel.name}</div>
@@ -246,7 +246,7 @@ function EarnCard() {
             aria-pressed={p === sel}
             className={`flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition ${p === sel ? 'bg-lime' : 'hover:bg-mist'}`}
           >
-            <TokenBadge pool={p} size="h-6 w-6 text-[7px]" />
+            <CoinIcon ticker={p.symbol} size={24} priority />
             <span className="flex-1 text-[11px]">{p.symbol}</span>
             {(p.apyHistory?.length ?? 0) > 1 && <Sparkline values={p.apyHistory!} className="h-4 w-10" />}
             <span className={`w-[78px] text-right text-[11px] ${p === sel ? 'text-ink' : 'text-blue'}`}>APR {p.apy.toFixed(2)}%</span>
@@ -487,7 +487,7 @@ function Leaderboard() {
               >
                 <span className={`grid h-7 w-7 place-items-center rounded-full text-[11px] ${i < 3 ? 'bg-lime' : 'bg-mist text-ink/60'}`}>{i + 1}</span>
                 <div className="flex min-w-0 items-center gap-3">
-                  <TokenBadge pool={p} size="h-8 w-8 text-[9px]" />
+                  <CoinIcon ticker={p.symbol} size={32} />
                   <div className="min-w-0">
                     <div className="truncate text-[13px]">{p.apySource}</div>
                     <div className="truncate text-[10px] text-ink/45">{p.name === p.network ? p.name : `${p.name} · ${p.network}`}</div>
@@ -665,7 +665,7 @@ function Calculator() {
                       p.symbol === pool.symbol ? 'bg-lime' : 'bg-mist text-ink/70 hover:bg-lilac'
                     }`}
                   >
-                    <TokenBadge pool={p} size="h-5 w-5 text-[0px]" />
+                    <CoinIcon ticker={p.symbol} size={20} />
                     {p.symbol}
                   </button>
                 ))}

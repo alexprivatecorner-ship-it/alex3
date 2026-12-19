@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { rewardFor, termDays, usd } from '../data/pools'
 import { timeAgo, useLivePools, type LivePool } from '../live/rates'
-import { Chip, LiveTag, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
+import { Chip, CoinIcon, LiveTag, SectionTitle, SlideButton, Sparkline } from './ui'
 import { useAuth } from '../auth/AuthProvider'
 import { navigate } from '../router'
 
@@ -44,7 +44,7 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
       className={`card flex flex-col p-5 transition duration-300 hover:-translate-y-1 ${paused ? 'opacity-55' : ''}`}
     >
       <div className="flex items-start gap-3">
-        <TokenBadge pool={pool} />
+        <CoinIcon ticker={pool.symbol} size={36} />
         <div className="min-w-0 flex-1">
           <div className="truncate text-[14px] font-medium">{pool.name}</div>
           <div className="truncate text-[10px] text-ink/45">

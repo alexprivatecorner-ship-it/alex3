@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { timeAgo, useLivePools } from '../live/rates'
-import { Chip, Reveal, SlideButton, TokenBadge } from '../components/ui'
+import { Chip, CoinIcon, Reveal, SlideButton } from '../components/ui'
 
 /**
  * Crypto headlines from the public RSS feeds of CoinDesk, Cointelegraph and
@@ -134,7 +134,7 @@ function MarketSidebar() {
           )}
           {movers.map((p) => (
             <li key={p.symbol} className="flex items-center gap-2 rounded-xl bg-mist px-2 py-1.5">
-              <TokenBadge pool={p} size="h-6 w-6 text-[7px]" />
+              <CoinIcon ticker={p.symbol} size={24} />
               <span className="flex-1 text-[11px]">{p.symbol}</span>
               <span className={`text-[11px] ${p.change24h! >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
                 {p.change24h! >= 0 ? '+' : '−'}

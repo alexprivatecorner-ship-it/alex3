@@ -3,7 +3,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { useLivePools } from '../live/rates'
 import { navigate } from '../router'
 import { usd } from '../data/pools'
-import { LiveTag, Reveal, SlideButton, Sparkline, TokenBadge } from '../components/ui'
+import { CoinIcon, LiveTag, Reveal, SlideButton, Sparkline } from '../components/ui'
 
 function Panel({ title, children, className = '' }: { title: string; children: ReactNode; className?: string }) {
   return (
@@ -97,7 +97,7 @@ function Watchlist() {
         <ul className="divide-y divide-ink/[0.06]">
           {list.map((p) => (
             <li key={p.symbol} className="flex items-center gap-3 py-3">
-              <TokenBadge pool={p} size="h-9 w-9 text-[9px]" />
+              <CoinIcon ticker={p.symbol} size={36} />
               <div className="min-w-0 flex-1">
                 <div className="truncate text-[13px]">{p.name}</div>
                 <div className="truncate text-[10px] text-ink/45">
