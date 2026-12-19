@@ -1,19 +1,30 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Montserrat", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "JetBrains Mono", ui-monospace, monospace;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
-  --color-ink: #0b0b0c;
-  --color-panel: #141416;
-  --color-accent: #f5b13d;
-  --color-accent-2: #ffd27a;
-  --color-amber: #c98a1b;
+  --color-ink: #111114;
+  --color-paper: #ffffff;
+  --color-mist: #f3f2f7; /* inner rows on white cards */
+  --color-lilac: #e7e2ef; /* page background */
+  --color-sky: #d6dee4; /* alternate section background */
+  --color-blue: #2a3bff;
+  --color-lime: #cdf04a;
+  --color-mint: #b4ee9b;
+  --color-lavender: #c4aef5;
+  --color-flame: #ff6b1a;
 }
 
 html,
 body {
-  background: #0b0b0c;
-  color: #ecebe8;
+  background: var(--color-lilac);
+  color: var(--color-ink);
+  font-family: var(--font-mono);
+}
+
+::selection {
+  background: var(--color-lime);
+  color: var(--color-ink);
 }
 
 html.lenis,
@@ -25,38 +36,37 @@ html.lenis body {
   scroll-behavior: auto !important;
 }
 
-/* Fine blueprint grid, as in the reference hero */
-.grid-bg {
-  background-image:
-    linear-gradient(rgb(255 255 255 / 0.045) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.045) 1px, transparent 1px);
-  background-size: 120px 120px;
-  background-position: center top;
+/* White app card */
+.card {
+  background: var(--color-paper);
+  border-radius: 28px;
+  box-shadow: 0 1px 0 rgb(17 17 20 / 0.04), 0 24px 60px -32px rgb(40 30 80 / 0.35);
 }
 
-/* Barcode strip */
-.barcode {
-  background-image: repeating-linear-gradient(
-    90deg,
-    currentColor 0 2px,
-    transparent 2px 4px,
-    currentColor 4px 5px,
-    transparent 5px 8px
-  );
+/* Moving "STAKE NOW" ticker */
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
 }
-
-/* Hexagon-ended button shape */
-.hex {
-  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 50%, calc(100% - 14px) 100%, 14px 100%, 0 50%);
+.marquee {
+  animation: marquee 40s linear infinite;
 }
-
-/* Gold-edged dark panel */
-.panel {
-  background: linear-gradient(180deg, rgb(28 26 22 / 0.8), rgb(14 14 15 / 0.9));
-  border: 1px solid rgb(245 177 61 / 0.28);
-  box-shadow: 0 0 50px -24px rgb(245 177 61 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.04);
+.marquee:hover {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee {
+    animation: none;
+  }
 }
 
 input[type="range"] {
-  accent-color: var(--color-accent);
+  accent-color: var(--color-blue);
+}
+
+/* Thin scrollbars inside small scroll areas */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(17 17 20 / 0.2) transparent;
 }

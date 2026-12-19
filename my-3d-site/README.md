@@ -15,12 +15,13 @@ Open http://localhost:5173. Build for production with `npm run build`.
 
 | File | What it does |
 |---|---|
-| `src/components/HeadScene.tsx` | Home hero 3D: gold network head (from `public/models/head.glb`), orbit rings, caged gold orbs |
+| `src/components/HeadScene.tsx` | Home hero 3D: pearl head with a blue network (from `public/models/head.glb`), orbit rings, caged lime orbs |
 | `src/components/Scene.tsx` | The 3D isometric staking platform: tiles, pedestal with hologram, coin stacks, floating shapes |
 | `src/components/Pools.tsx` + `src/data/pools.ts` | Staking pools: 18 coins with search, filters, sorting; edit `pools.ts` to change coins and rates |
 | `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
 | `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas), leaderboard, feature tabs, rewards calculator, CTA, footer |
-| `src/index.css` | Theme colours, fonts, outlined headline, hexagon buttons, teal panels |
+| `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation |
+| `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, coin icon, sparkline, section titles |
 | `src/App.tsx` | Lenis smooth scroll and the live-rates provider |
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
 | `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform |

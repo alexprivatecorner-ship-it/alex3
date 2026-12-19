@@ -6,8 +6,10 @@ import gsap from 'gsap'
 import * as THREE from 'three'
 import { scrollState } from '../scroll'
 
-const GOLD = '#f5b13d'
-const GOLD_LIGHT = '#ffd27a'
+const GOLD = '#2a3bff' // brand blue
+const GOLD_LIGHT = '#2a3bff'
+const LIME = '#cdf04a'
+const INK = '#111114'
 const MODEL = '/models/head.glb'
 
 /**
@@ -126,22 +128,21 @@ function Head() {
 
   return (
     <group ref={group}>
-      {/* Dark gold shell gives the head its volume and sheen */}
+      {/* Pearl shell gives the head its volume and sheen */}
       <mesh geometry={geometry}>
-        <meshStandardMaterial color="#6b4512" metalness={0.8} roughness={0.32} emissive="#4a2a00" emissiveIntensity={0.55} />
+        <meshStandardMaterial color="#efeaf8" metalness={0.35} roughness={0.38} emissive="#c4aef5" emissiveIntensity={0.12} />
       </mesh>
       {/* Network lines just above the surface */}
       <lineSegments geometry={lineGeo} scale={1.008}>
-        <lineBasicMaterial color={GOLD_LIGHT} transparent opacity={0.75} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <lineBasicMaterial color={GOLD_LIGHT} transparent opacity={0.5} depthWrite={false} />
       </lineSegments>
       <points geometry={pointGeo} scale={1.01}>
         <pointsMaterial
           ref={dots}
-          color={GOLD_LIGHT}
+          color={INK}
           size={0.022}
           sizeAttenuation
           transparent
-          blending={THREE.AdditiveBlending}
           depthWrite={false}
         />
       </points>
@@ -149,14 +150,14 @@ function Head() {
       {bigPoints.slice(0, 40).map((p, i) => (
         <mesh key={i} position={p.clone().multiplyScalar(1.012)}>
           <sphereGeometry args={[0.018, 8, 8]} />
-          <meshBasicMaterial color="#fff1c9" />
+          <meshBasicMaterial color={GOLD} />
         </mesh>
       ))}
     </group>
   )
 }
 
-/** Gold orb inside a wireframe cage, travelling round an orbit. */
+/** Lime orb inside a wireframe cage, travelling round an orbit. */
 function CagedOrb({ radius, speed, offset, tilt, size }: { radius: [number, number]; speed: number; offset: number; tilt: number; size: number }) {
   const ref = useRef<THREE.Group>(null!)
   const cage = useRef<THREE.Mesh>(null!)
@@ -170,11 +171,11 @@ function CagedOrb({ radius, speed, offset, tilt, size }: { radius: [number, numb
     <group ref={ref}>
       <mesh>
         <sphereGeometry args={[size, 32, 32]} />
-        <meshStandardMaterial color={GOLD} emissive="#e08a00" emissiveIntensity={0.9} metalness={0.4} roughness={0.25} />
+        <meshStandardMaterial color={LIME} emissive={LIME} emissiveIntensity={0.25} metalness={0.1} roughness={0.35} />
       </mesh>
       <mesh ref={cage} scale={size * 1.75}>
         <icosahedronGeometry args={[1, 0]} />
-        <meshBasicMaterial color={GOLD_LIGHT} wireframe transparent opacity={0.7} />
+        <meshBasicMaterial color={INK} wireframe transparent opacity={0.55} />
       </mesh>
     </group>
   )
@@ -193,7 +194,7 @@ function OrbitRing({ radius, tilt, spin }: { radius: [number, number]; tilt: [nu
     <group rotation={tilt}>
       <group ref={ref}>
         <lineLoop geometry={curve}>
-          <lineBasicMaterial color={GOLD} transparent opacity={0.6} />
+          <lineBasicMaterial color={INK} transparent opacity={0.28} />
         </lineLoop>
       </group>
     </group>
@@ -203,10 +204,10 @@ function OrbitRing({ radius, tilt, spin }: { radius: [number, number]; tilt: [nu
 export default function HeadScene() {
   return (
     <>
-      <ambientLight intensity={0.25} />
-      <directionalLight position={[3, 2, 4]} intensity={3} color="#ffd9a0" />
-      <pointLight position={[-3, 1, 2]} intensity={25} color={GOLD} />
-      <pointLight position={[2, -2, -3]} intensity={30} color="#ff9d2e" />
+      <ambientLight intensity={0.9} />
+      <directionalLight position={[3, 2, 4]} intensity={2.2} color="#ffffff" />
+      <pointLight position={[-3, 1, 2]} intensity={18} color="#c4aef5" />
+      <pointLight position={[2, -2, -3]} intensity={18} color="#b4ee9b" />
 
       <Float speed={1.2} rotationIntensity={0.1} floatIntensity={0.4}>
         <Head />

@@ -9,7 +9,7 @@ export default function HeroCanvas({ active }: { active: boolean }) {
       frameloop={active ? 'always' : 'never'}
       dpr={[1, 1.75]}
       gl={{ alpha: true, antialias: true, powerPreference: 'high-performance' }}
-      camera={{ position: [0, 0.15, 6.2], fov: 38 }}
+      camera={{ position: [0, 0.15, 7.2], fov: 38 }}
     >
       <Suspense fallback={null}>
         <HeadScene />

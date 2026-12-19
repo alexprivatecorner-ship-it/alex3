@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { rewardFor, termDays, usd, type Pool } from '../data/pools'
+import { rewardFor, termDays, usd } from '../data/pools'
 import { timeAgo, useLivePools, type LivePool } from '../live/rates'
+import { Chip, LiveTag, SectionTitle, SlideButton, Sparkline, TokenBadge } from './ui'
 
 type Filter = 'all' | 'flexible' | 'locked' | 'stable'
 type Sort = 'live' | 'apy' | 'min' | 'name'
@@ -13,41 +14,21 @@ const filters: { id: Filter; label: string }[] = [
   { id: 'stable', label: 'Stablecoins' },
 ]
 
-export function TokenBadge({ pool, size = 'h-11 w-11 text-[10px]' }: { pool: Pool; size?: string }) {
-  return (
-    <span
-      className={`grid shrink-0 place-items-center rounded-full font-mono font-extrabold text-white ${size}`}
-      style={{ background: `radial-gradient(circle at 30% 30%, ${pool.color}, #111 130%)`, boxShadow: `0 0 18px -6px ${pool.color}` }}
-    >
-      {pool.symbol.slice(0, 4)}
-    </span>
-  )
-}
-
-/** Tiny line chart of the last ~30 days of APY. */
-export function Sparkline({ values, label = '30-day APY trend' }: { values: number[]; label?: string }) {
-  if (values.length < 2) return null
-  const min = Math.min(...values)
-  const max = Math.max(...values)
-  const span = max - min || 1
-  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${28 - ((v - min) / span) * 24}`).join(' ')
-  const up = values[values.length - 1] >= values[0]
-  return (
-    <svg viewBox="0 0 100 30" preserveAspectRatio="none" className="h-8 w-24" aria-label={label}>
-      <polyline points={pts} fill="none" stroke={up ? '#f5b13d' : '#9a9a9a'} strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
-    </svg>
-  )
-}
-
 function formatPrice(n: number) {
   if (n >= 1) return usd(n)
   if (n >= 0.01) return '$' + n.toFixed(4)
   return '$' + n.toPrecision(3)
 }
 
-function PoolCard({ pool, index }: { pool: LivePool; index: number }) {
-  const days = termDays(pool)
+/** Periods to estimate earnings over: the lock (or 30 days), then 90 days and a year. */
+function horizons(pool: LivePool) {
+  return [...new Set([termDays(pool), 90, 365])]
+}
+
+function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
   const paused = pool.status === 'paused'
+  const options = horizons(pool)
+  const [days, setDays] = useState(options[0])
   return (
     <motion.div
       layout
@@ -55,86 +36,88 @@ function PoolCard({ pool, index }: { pool: LivePool; index: number }) {
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.35 }}
-      className={`panel group flex flex-col rounded-3xl p-6 transition duration-300 hover:-translate-y-1 hover:border-accent/60 ${paused ? 'opacity-60' : ''}`}
+      className={`card flex flex-col p-5 transition duration-300 hover:-translate-y-1 ${paused ? 'opacity-55' : ''}`}
     >
-      <div className="flex items-center justify-between font-mono text-[11px]">
-        <span className="text-white/35">{String(index + 1).padStart(2, '0')}</span>
-        <span
-          className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 ${
-            paused ? 'bg-white/5 text-white/50' : 'bg-accent/10 text-accent'
-          }`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${paused ? 'bg-white/40' : 'animate-pulse bg-accent'}`} />
-          {paused ? 'PAUSED' : 'ACTIVE'}
-        </span>
-      </div>
-
-      <div className="mt-5 flex items-center gap-3">
+      <div className="flex items-start gap-3">
         <TokenBadge pool={pool} />
         <div className="min-w-0 flex-1">
-          <div className="font-bold">{pool.name}</div>
-          <div className="truncate text-xs text-white/45">{pool.network}</div>
-        </div>
-        {pool.price !== undefined && (
-          <div className="text-right text-xs">
-            <div className="font-semibold">{formatPrice(pool.price)}</div>
-            <div className={(pool.change24h ?? 0) >= 0 ? 'text-emerald-400' : 'text-rose-400'}>
-              {(pool.change24h ?? 0) >= 0 ? '▲' : '▼'} {Math.abs(pool.change24h ?? 0).toFixed(2)}%
-            </div>
+          <div className="truncate text-[14px] font-medium">{pool.name}</div>
+          <div className="truncate text-[10px] text-ink/45">
+            {pool.symbol} · {pool.network}
           </div>
-        )}
+        </div>
+        <div className="text-right">
+          <div className="text-xl font-medium text-blue">{pool.apy.toFixed(2)}%</div>
+          {trending ? (
+            <div className="text-[10px] text-flame">🔥 Trending</div>
+          ) : (
+            <LiveTag live={pool.live} />
+          )}
+        </div>
       </div>
 
-      <div className="mt-6 flex items-end justify-between">
+      <div className="mt-4 flex flex-wrap items-center gap-1.5">
+        {pool.lockDays === 0 ? <Chip on>Flexible</Chip> : <Chip className="!border-transparent bg-lavender/60 !text-ink">{pool.lockDays}-day lock</Chip>}
+        {paused && <Chip>Paused</Chip>}
+        {trending && <LiveTag live={pool.live} />}
+      </div>
+
+      <dl className="mt-4 grid grid-cols-2 gap-3 text-[11px]">
         <div>
-          <div className="flex items-center gap-2 text-xs text-white/45">
-            APY
-            {pool.live ? (
-              <span className="rounded bg-emerald-400/10 px-1.5 py-0.5 font-mono text-[10px] text-emerald-400">LIVE</span>
+          <dt className="text-ink/45">Interest / year</dt>
+          <dd className="mt-1 flex items-center gap-2 text-[15px]">
+            {pool.apy.toFixed(2)}%{pool.apyHistory && <Sparkline values={pool.apyHistory} className="h-5 w-14" />}
+          </dd>
+        </div>
+        <div className="text-right">
+          <dt className="text-ink/45">Minimum</dt>
+          <dd className="mt-1 text-[15px]">{usd(pool.min, 0)}</dd>
+        </div>
+        <div>
+          <dt className="text-ink/45">Price</dt>
+          <dd className="mt-1">
+            {pool.price === undefined ? (
+              '—'
             ) : (
-              <span className="rounded bg-white/5 px-1.5 py-0.5 font-mono text-[10px] text-white/45">EST.</span>
+              <>
+                {formatPrice(pool.price)}{' '}
+                <span className={(pool.change24h ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-500'}>
+                  {(pool.change24h ?? 0) >= 0 ? '+' : '−'}
+                  {Math.abs(pool.change24h ?? 0).toFixed(2)}%
+                </span>
+              </>
             )}
-          </div>
-          <div className="text-4xl font-black text-accent">{pool.apy.toFixed(2)}%</div>
+          </dd>
         </div>
-        <div className="flex flex-col items-end gap-1">
-          {pool.apyHistory && <Sparkline values={pool.apyHistory} />}
-          <span className="font-mono text-[11px] text-white/50">{pool.lockDays ? `${pool.lockDays}-day lock` : 'Flexible'}</span>
-        </div>
-      </div>
-      <div className="mt-1 h-4 text-[11px] text-white/35">{pool.apySource ? `via ${pool.apySource}` : 'Network estimate'}</div>
-
-      <dl className="mt-5 grid grid-cols-3 gap-2 border-y border-white/[0.07] py-4 text-xs">
-        <div>
-          <dt className="text-white/40">From</dt>
-          <dd className="mt-1 font-semibold">{usd(pool.min, 0)}</dd>
-        </div>
-        <div>
-          <dt className="text-white/40">Up to</dt>
-          <dd className="mt-1 font-semibold">{usd(pool.max, 0)}</dd>
-        </div>
-        <div>
-          <dt className="text-white/40">Duration</dt>
-          <dd className="mt-1 font-semibold">{pool.lockDays ? `${pool.lockDays} days` : 'Any time'}</dd>
+        <div className="text-right">
+          <dt className="text-ink/45">Up to</dt>
+          <dd className="mt-1">{usd(pool.max, 0)}</dd>
         </div>
       </dl>
 
-      <div className="mt-4 text-[11px] tracking-wider text-white/40 uppercase">
-        Est. earning over {days} days
-      </div>
-      <div className="mt-1 text-sm font-semibold">
-        {usd(rewardFor(pool, pool.min, days))} – {usd(rewardFor(pool, pool.max, days))}
-      </div>
-      <div className="text-[11px] text-white/35">
-        on {usd(pool.min, 0)} – {usd(pool.max, 0)} staked
+      <div className="mt-4 rounded-2xl bg-mist p-3">
+        <div>
+          <span className="text-[10px] text-ink/45">Est. earning over</span>
+          <div className="mt-1.5 flex gap-1">
+            {options.map((d) => (
+              <Chip key={d} on={d === days} onClick={() => setDays(d)} className="!px-2 !py-0.5 !text-[10px]">
+                {d === 365 ? '1 yr' : `${d} day`}
+              </Chip>
+            ))}
+          </div>
+        </div>
+        <div className="mt-2 text-[13px]">
+          {usd(rewardFor(pool, pool.min, days))} – {usd(rewardFor(pool, pool.max, days))}
+        </div>
+        <div className="text-[10px] text-ink/40">
+          on {usd(pool.min, 0)} – {usd(pool.max, 0)} staked
+        </div>
       </div>
 
-      <button
-        disabled={paused}
-        className="mt-6 w-full rounded-full border border-white/15 py-2.5 text-sm font-bold transition enabled:group-hover:border-accent enabled:group-hover:bg-accent enabled:group-hover:text-ink disabled:cursor-not-allowed"
-      >
-        {paused ? 'Temporarily paused' : `Stake ${pool.symbol}`}
-      </button>
+      <SlideButton disabled={paused} className="mt-4 w-full">
+        {paused ? 'Temporarily paused' : `Slide to stake ${pool.symbol}`}
+      </SlideButton>
+      <div className="mt-2 text-center text-[10px] text-ink/40">{pool.apySource ? `Rate via ${pool.apySource}` : 'Network estimate'}</div>
     </motion.div>
   )
 }
@@ -167,55 +150,57 @@ export default function Pools() {
       })
   }, [pools, filter, sort, query])
 
+  // The three highest live rates among open pools get a "Trending" flag.
+  const trending = useMemo(
+    () =>
+      new Set(
+        pools
+          .filter((p) => p.live && p.status === 'active')
+          .sort((a, b) => b.apy - a.apy)
+          .slice(0, 3)
+          .map((p) => p.symbol),
+      ),
+    [pools],
+  )
+
   const visible = showAll || query ? list : list.slice(0, 8)
   const activeCount = pools.filter((p) => p.status === 'active').length
+  const liveCount = pools.filter((p) => p.live).length
 
   return (
-    <section id="pools" className="px-6 py-20">
+    <section id="pools" className="bg-sky px-5 py-20 md:py-28">
       <div className="mx-auto max-w-6xl">
-        <div className="mb-10 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <p className="font-mono text-xs tracking-[0.3em] text-accent">[ STAKING POOLS ]</p>
-            <h2 className="mt-4 text-4xl font-extrabold tracking-tight md:text-5xl">
-              {pools.length} coins. <span className="text-accent">One dashboard.</span>
-            </h2>
-            <p className="mt-3 text-sm text-white/50">
-              {activeCount} pools open now. {pools.filter((p) => p.live).length} rates are live from DefiLlama and cosmos.directory; the
-              rest are network estimates. Prices from CoinGecko.
-            </p>
-            <div className="mt-3 flex items-center gap-3 font-mono text-[11px]">
-              <span
-                className={`flex items-center gap-1.5 ${
-                  status === 'offline' ? 'text-rose-400' : status === 'loading' ? 'text-white/50' : 'text-emerald-400'
-                }`}
-              >
-                <span className={`h-1.5 w-1.5 rounded-full bg-current ${status === 'loading' || refreshing ? 'animate-pulse' : ''}`} />
-                {status === 'loading'
-                  ? 'Loading live rates…'
-                  : status === 'offline'
-                    ? 'Live data unavailable, showing estimates'
-                    : `Updated ${updatedAt ? timeAgo(updatedAt) : ''}`}
-              </span>
-              <button
-                onClick={refresh}
-                disabled={refreshing}
-                className="border border-white/15 px-2 py-0.5 text-white/60 transition hover:border-accent hover:text-accent disabled:opacity-40"
-              >
-                {refreshing ? 'Refreshing…' : '↻ Refresh'}
-              </button>
-            </div>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search coin…"
-              className="w-full rounded-full border border-white/15 bg-white/[0.03] px-5 py-2.5 text-sm outline-none placeholder:text-white/35 focus:border-accent sm:w-48"
-            />
+        <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <SectionTitle
+            eyebrow="Simple Earn"
+            sub={
+              <>
+                {activeCount} pools open now. {liveCount} rates are live from DefiLlama and cosmos.directory; the rest are network
+                estimates. Prices from CoinGecko.
+              </>
+            }
+          >
+            Recommended Products
+          </SectionTitle>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <label className="flex items-center gap-2 rounded-full bg-white px-4 py-2.5 sm:w-56">
+              <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink/40" fill="none" stroke="currentColor" strokeWidth="2.2">
+                <circle cx="11" cy="11" r="7" />
+                <path d="m20 20-3.5-3.5" />
+              </svg>
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search coin"
+                aria-label="Search coin"
+                className="w-full bg-transparent text-[12px] outline-none placeholder:text-ink/40"
+              />
+            </label>
             <select
               value={sort}
               onChange={(e) => setSort(e.target.value as Sort)}
-              className="rounded-full border border-white/15 bg-ink px-4 py-2.5 text-sm outline-none focus:border-accent"
+              aria-label="Sort pools"
+              className="rounded-full bg-white px-4 py-2.5 text-[12px] outline-none"
             >
               <option value="live">Live rates first</option>
               <option value="apy">Highest APY</option>
@@ -225,38 +210,52 @@ export default function Pools() {
           </div>
         </div>
 
-        <div className="mb-8 flex flex-wrap gap-2">
-          {filters.map((f) => (
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
+            {filters.map((f) => (
+              <Chip key={f.id} on={filter === f.id} onClick={() => setFilter(f.id)} className="!px-4 !py-1.5 !text-[12px]">
+                {f.label}
+              </Chip>
+            ))}
+          </div>
+          <div className="flex items-center gap-2 text-[11px]">
+            <span className={`flex items-center gap-1.5 ${status === 'offline' ? 'text-rose-500' : 'text-ink/55'}`}>
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${status === 'offline' ? 'bg-rose-500' : status === 'loading' ? 'bg-ink/30' : 'bg-emerald-500'} ${
+                  status === 'loading' || refreshing ? 'animate-pulse' : ''
+                }`}
+              />
+              {status === 'loading'
+                ? 'Loading live rates…'
+                : status === 'offline'
+                  ? 'Live data unavailable, showing estimates'
+                  : `Updated ${updatedAt ? timeAgo(updatedAt) : ''}`}
+            </span>
             <button
-              key={f.id}
-              onClick={() => setFilter(f.id)}
-              className={`hex px-6 py-2 text-sm font-bold transition ${
-                filter === f.id ? 'bg-accent text-ink' : 'bg-white/5 text-white/70 hover:bg-white/10'
-              }`}
+              onClick={refresh}
+              disabled={refreshing}
+              className="rounded-full bg-ink px-3 py-1 text-white transition hover:bg-blue disabled:opacity-40"
             >
-              {f.label}
+              {refreshing ? 'Refreshing…' : '↻ Refresh'}
             </button>
-          ))}
+          </div>
         </div>
 
-        <motion.div layout className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+        <motion.div layout className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AnimatePresence mode="popLayout">
             {visible.map((p) => (
-              <PoolCard key={p.symbol} pool={p} index={pools.indexOf(p)} />
+              <PoolCard key={p.symbol} pool={p} trending={trending.has(p.symbol)} />
             ))}
           </AnimatePresence>
         </motion.div>
 
-        {list.length === 0 && <p className="py-16 text-center text-white/45">No coins match “{query}”.</p>}
+        {list.length === 0 && <p className="py-16 text-center text-[13px] text-ink/50">No coins match “{query}”.</p>}
 
         {!query && list.length > 8 && (
           <div className="mt-10 text-center">
-            <button
-              onClick={() => setShowAll((v) => !v)}
-              className="hex bg-white/5 px-8 py-3 text-sm font-bold text-white/80 transition hover:bg-white/10"
-            >
+            <SlideButton tone="paper" onClick={() => setShowAll((v) => !v)}>
               {showAll ? 'Show fewer' : `Show all ${list.length} pools`}
-            </button>
+            </SlideButton>
           </div>
         )}
       </div>
