@@ -1,10 +1,11 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
-import { AnimatePresence, animate, motion, useMotionValue, useTransform } from 'framer-motion'
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { useInView } from '../hooks/useInView'
 import Pools from './Pools'
 import { timeAgo, useLivePools } from '../live/rates'
+import { useLiveTicker } from '../live/ticker'
 import { navigate } from '../router'
-import { AreaChart, Chip, CoinIcon, IconButton, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline } from './ui'
+import { Chip, CoinIcon, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline } from './ui'
 
 // The 3D scenes (three.js and friends) load as separate files after the page
 // text, so the copy appears without waiting for them.
@@ -166,7 +167,7 @@ function Hero() {
             transition={{ delay: 1 }}
             className="absolute right-0 bottom-0 max-sm:left-0 max-sm:flex max-sm:justify-center sm:top-1/2 sm:bottom-auto sm:-translate-y-1/2 lg:top-auto lg:bottom-0 lg:-right-4 lg:translate-y-[250px]"
           >
-            <EarnCard />
+            <SignalCard />
           </motion.div>
         </div>
       </div>
@@ -174,87 +175,150 @@ function Hero() {
   )
 }
 
-/** Hero "Earn" card: top live rates; tap one to see its 30-day APY chart. */
-function EarnCard() {
-  const { pools } = useLivePools()
-  const live = pools.filter((p) => p.live && p.status === 'active').sort((a, b) => b.apy - a.apy)
-  const withHistory = live.find((p) => (p.apyHistory?.length ?? 0) > 1)
-  let list = (live.length ? live : pools).slice(0, 5)
-  // Make sure at least one row has a chart to show.
-  if (withHistory && !list.includes(withHistory)) list = [...list.slice(0, 4), withHistory]
-  const [picked, setPicked] = useState<string>()
-  const [range, setRange] = useState<7 | 30>(30)
-  const sel = list.find((p) => p.symbol === picked) ?? withHistory ?? list[0]
-  const hist = sel?.apyHistory?.slice(-range)
-  const delta = hist && hist.length > 1 ? hist[hist.length - 1] - hist[0] : undefined
+/** Coins the hero card can show: well-known, with a live staking rate and a Binance market. */
+const SIGNAL_COINS = ['SOL', 'ETH', 'ATOM', 'INJ', 'TIA']
+
+/** $182.41, $3,412.07, $0.6123 */
+function usd(n: number) {
+  return '$' + n.toLocaleString('en-US', { minimumFractionDigits: n < 1 ? 4 : 2, maximumFractionDigits: n < 1 ? 4 : 2 })
+}
+
+/** +2.37% / −0.84%, rolling smoothly to each new value. */
+function SignedPercent({ value }: { value: number }) {
+  const reduce = useReducedMotion()
+  const mv = useMotionValue(value)
+  const text = useTransform(mv, (v) => `${v >= 0 ? '+' : '−'}${Math.abs(v).toFixed(2)}%`)
+  useEffect(() => animate(mv, value, { duration: reduce ? 0 : 0.5, ease: 'easeOut' }).stop, [mv, value, reduce])
+  return <motion.span>{text}</motion.span>
+}
+
+/** Seven daily closes as bars; the last one (today, lime) follows the live price. */
+function PriceBars({ closes, symbol }: { closes?: number[]; symbol: string }) {
+  if (!closes?.length) {
+    return (
+      <div className="grid h-[128px] place-items-center rounded-xl border border-dashed border-white/15 px-4 text-center text-[10px] text-white/45">
+        {closes ? 'The 7-day chart is unavailable right now.' : 'Loading 7-day price…'}
+      </div>
+    )
+  }
+  const lo = Math.min(...closes)
+  const hi = Math.max(...closes)
+  const span = hi - lo || 1
+  return (
+    <div>
+      <div
+        role="img"
+        aria-label={`${symbol} price over the last 7 days: ${usd(closes[0])} to ${usd(closes[closes.length - 1])}, low ${usd(lo)}, high ${usd(hi)}`}
+        className="flex h-[110px] items-end gap-2 border-b border-white/25"
+      >
+        {closes.map((c, i) => (
+          <div
+            key={i}
+            className={`flex-1 rounded-t-[4px] transition-[height] duration-700 ease-out ${
+              i === closes.length - 1 ? 'bg-lime' : 'bg-gradient-to-t from-lavender/55 to-lavender'
+            }`}
+            // The scale runs from the week's low to its high (shown below), so moves are visible.
+            style={{ height: `${22 + (78 * (c - lo)) / span}%` }}
+          />
+        ))}
+      </div>
+      <div className="mt-1.5 flex justify-between gap-2 text-[9px] text-white/45">
+        <span>7-day price</span>
+        <span>
+          L {usd(lo)} · H {usd(hi)}
+        </span>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Hero card: a coin's 24-hour price change, updated every second from
+ * Binance's public market feed, its last 7 days of price, and its staking APY.
+ * Without the feed it shows CoinGecko's figure from the live-rates refresh.
+ */
+function SignalCard() {
+  const view = useInView<HTMLDivElement>('0px')
+  const { pools, updatedAt } = useLivePools()
+  const [symbol, setSymbol] = useState(SIGNAL_COINS[0])
+  const pool = pools.find((p) => p.symbol === symbol)
+  const { status, tick, closes } = useLiveTicker(symbol, view.visible)
+  const streaming = !!tick && status === 'live'
+  const change = tick?.changePct ?? pool?.change24h
+  const price = tick?.price ?? pool?.price
 
   return (
-    <div className="card w-[min(300px,calc(100vw-2rem))] p-4">
-      <div className="flex items-center justify-between">
-        <span className="text-[12px]">Earn</span>
-        <IconButton label="Search coins" href="#pools">
-          {SearchIcon}
-        </IconButton>
+    <div ref={view.ref} className="relative w-[min(320px,calc(100vw-2rem))]">
+      <div className="absolute -top-5 left-4 z-10 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-[11px] whitespace-nowrap shadow-[0_12px_30px_-14px_rgba(17,17,20,0.45)] sm:-left-10">
+        <span className={`h-2 w-2 rounded-full bg-blue ${streaming ? 'animate-pulse' : 'opacity-40'}`} />
+        24h volume <span className="text-blue">{tick ? compactUsd(tick.volumeUsd) : '—'}</span>
       </div>
 
-      {sel && (
-        <div className="mt-3 rounded-2xl bg-mist p-3">
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <CoinIcon ticker={sel.symbol} size={32} priority />
-              <div>
-                <div className="text-[12px]">{sel.symbol}</div>
-                <div className="text-[9px] text-ink/45">{sel.apySource ?? sel.name}</div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-[18px] leading-none font-medium text-blue">{sel.apy.toFixed(2)}%</div>
-              {delta !== undefined ? (
-                <div className={`mt-1 text-[9px] ${delta >= 0 ? 'text-emerald-600' : 'text-rose-500'}`}>
-                  {delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toFixed(2)} pts · {range}d
-                </div>
-              ) : (
-                <div className="mt-1">
-                  <LiveTag live={sel.live} />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {hist && hist.length > 1 ? (
-            <>
-              <AreaChart values={hist} className="mt-5 h-20 w-full" />
-              <div className="mt-2 flex justify-end gap-1">
-                {([7, 30] as const).map((r) => (
-                  <Chip key={r} on={range === r} onClick={() => setRange(r)} className="!px-2 !py-0.5 !text-[9px] max-sm:!text-[11px]">
-                    {r}D
-                  </Chip>
-                ))}
-              </div>
-            </>
-          ) : (
-            <div className="mt-3 grid h-[104px] place-items-center rounded-xl border border-dashed border-ink/15 px-4 text-center text-[10px] text-ink/45">
-              Live network rate. This source has no daily history to chart.
-            </div>
-          )}
+      <div className="rounded-[28px] bg-ink p-5 pt-7 text-white shadow-[0_30px_60px_-28px_rgba(17,17,20,0.6)]">
+        <div className="flex items-center justify-between text-[10px] tracking-[0.18em] text-white/55 uppercase">
+          <span>
+            {symbol} / USD · {streaming ? 'live' : status === 'connecting' && !tick ? 'connecting' : 'delayed'}
+          </span>
+          <svg viewBox="0 0 24 24" className={`h-5 w-5 ${streaming ? 'text-lime' : 'text-white/40'}`} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+            <path d="M2 12h4l3-7 4 14 3-7h6" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
         </div>
-      )}
 
-      <div className="mt-2 space-y-1">
-        {list.map((p) => (
-          <button
-            key={p.symbol}
-            type="button"
-            onClick={() => setPicked(p.symbol)}
-            aria-pressed={p === sel}
-            className={`flex w-full items-center gap-2 rounded-xl px-2 py-1.5 text-left transition pointer-coarse:min-h-11 ${p === sel ? 'bg-lime' : 'hover:bg-mist'}`}
-          >
-            <CoinIcon ticker={p.symbol} size={24} priority />
-            <span className="flex-1 text-[11px]">{p.symbol}</span>
-            {(p.apyHistory?.length ?? 0) > 1 && <Sparkline values={p.apyHistory!} className="h-4 w-10" />}
-            <span className={`w-[78px] shrink-0 text-right text-[11px] max-sm:w-[88px] ${p === sel ? 'text-ink' : 'text-blue'}`}>APR {p.apy.toFixed(2)}%</span>
-          </button>
-        ))}
+        <div className="mt-3 grid grid-cols-5 gap-1" role="group" aria-label="Choose a coin">
+          {SIGNAL_COINS.map((s) => (
+            <button
+              key={s}
+              type="button"
+              onClick={() => setSymbol(s)}
+              aria-pressed={s === symbol}
+              className={`flex items-center justify-center gap-1 rounded-full py-1.5 text-[10px] transition pointer-coarse:min-h-11 max-sm:text-[11px] ${
+                s === symbol ? 'bg-white text-ink' : 'text-white/60 hover:bg-white/10 hover:text-white'
+              }`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+
+        <div className="mt-5 text-[52px] leading-none font-medium tracking-tight tabular-nums" aria-live="off">
+          {change !== undefined ? <SignedPercent value={change} /> : '—'}
+        </div>
+        <div className="mt-2 text-[11px] text-lavender">
+          24h price change ·{' '}
+          {streaming
+            ? 'every second'
+            : status === 'connecting' && !tick
+              ? 'connecting…'
+              : updatedAt
+                ? `as of ${timeAgo(updatedAt)}`
+                : 'unavailable'}
+        </div>
+
+        <div className="mt-6">
+          <PriceBars closes={closes} symbol={symbol} />
+        </div>
+
+        <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-4">
+          <div>
+            <div className="text-[10px] text-white/45">Price</div>
+            <div className="mt-1 text-[15px] tabular-nums">{price !== undefined ? usd(price) : '—'}</div>
+          </div>
+          <div className="text-right">
+            <div className="text-[10px] text-white/45">
+              Staking APY · <span className={pool?.live ? 'text-lime' : ''}>{pool?.live ? 'LIVE' : 'EST.'}</span>
+            </div>
+            <div className="mt-1 text-[15px]">{pool ? `${pool.apy.toFixed(2)}%` : '—'}</div>
+          </div>
+        </div>
+        <div className="mt-3 text-[9px] text-white/35">Prices: Binance · APY: {pool?.apySource ?? 'estimate'} · not a promise of returns</div>
+      </div>
+
+      <div className="absolute right-4 -bottom-5 z-10 flex items-center gap-2 rounded-xl bg-white px-3 py-2 text-[11px] whitespace-nowrap text-ink/70 shadow-[0_12px_30px_-14px_rgba(17,17,20,0.45)] lg:-right-8">
+        <svg viewBox="0 0 24 24" className="h-4 w-4 text-ink/70" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+          <path d="M12 3l7 3v5c0 4.5-3 8.5-7 10-4-1.5-7-5.5-7-10V6l7-3z" strokeLinejoin="round" />
+          <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+        Non-custodial
       </div>
     </div>
   )

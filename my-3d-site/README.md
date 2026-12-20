@@ -29,7 +29,7 @@ The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, whi
 | `src/components/Scene.tsx` | The 3D isometric staking platform: tiles, pedestal with hologram, coin stacks, floating shapes |
 | `src/components/Pools.tsx` + `src/data/pools.ts` | Staking pools: 18 coins with search, filters, sorting; edit `pools.ts` to change coins and rates |
 | `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
-| `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas), leaderboard, feature tabs, rewards calculator, CTA, footer |
+| `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas and the live price card), leaderboard, feature tabs, rewards calculator, CTA, footer |
 | `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation |
 | `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, `CoinIcon`, sparkline, section titles |
 | `src/data/coinMeta.ts` + `public/coins/` | Each coin's name, logo file and brand colour. To add a coin's look: put its logo in `public/coins/` and add one line. `CoinIcon` falls back to a coloured badge if a logo is missing |
@@ -60,6 +60,7 @@ The 3D code loads in separate chunks after the page text; the platform scene loa
 - **APY** from [DefiLlama Yields](https://defillama.com/yields): one request per pool that has `llama` set in `src/data/pools.ts` (8 coins today: USDT, USDC, ETH, SOL, BNB, AVAX, DOT, POL). Cards show a LIVE tag, the source and a 30-day trend line.
 - **APR for Cosmos chains** from [cosmos.directory](https://cosmos.directory): one request per pool that has `cosmos` set (ATOM, TIA, INJ). This is the network staking APR before the validator's fee, with no trend line or TVL, so these coins are not on the leaderboard.
 - **Price and 24h change** from CoinGecko for every coin.
+- **Every second, on the home page card** (`src/live/ticker.ts`): the chosen coin's 24h price change, price and volume from Binance's public market-data WebSocket (`data-stream.binance.vision`, no key), and its last 7 daily closes (`data-api.binance.vision`) for the bars; today's bar follows the live price. The socket is closed while the card is off screen or the tab is hidden. If Binance can't be reached, the card shows CoinGecko's 24h change and says it is delayed.
 
 Coins without a live source keep the `apy` estimate in `pools.ts` and show EST. Results are cached for 10 minutes and refreshed every 5 minutes; if an API fails, the last good values or the estimates are used. To give another coin a live rate, find its pool on DefiLlama Yields and add `llama: { pool: '<id>', label: '<name>' }`.
 

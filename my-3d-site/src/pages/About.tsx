@@ -13,6 +13,7 @@ const sources = [
   { name: 'DefiLlama Yields', what: 'APY, total staked and 30-day history for liquid staking and lending pools', href: 'https://defillama.com/yields' },
   { name: 'cosmos.directory', what: 'Network staking APR for Cosmos chains (ATOM, TIA, INJ)', href: 'https://cosmos.directory' },
   { name: 'CoinGecko', what: 'Coin prices and 24-hour change', href: 'https://www.coingecko.com' },
+  { name: 'Binance market data', what: 'Price and 24-hour change every second, and 7-day price, on the home page card (public read-only feed)', href: 'https://developers.binance.com/docs/binance-spot-api-docs/web-socket-streams' },
 ]
 
 const risks = [
