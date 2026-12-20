@@ -27,17 +27,25 @@ function horizons(pool: LivePool) {
   return [...new Set([termDays(pool), 90, 365])]
 }
 
-/** How many cards to show before "Show all": full rows only (9 on 3-column laptops, else 8). */
+const PHONE = '(max-width: 639.98px)'
+const THREE_COLS = '(min-width: 1024px) and (max-width: 1439.98px)'
+const firstCount = () =>
+  typeof window === 'undefined' ? 8 : window.matchMedia(PHONE).matches ? 4 : window.matchMedia(THREE_COLS).matches ? 9 : 8
+
+/**
+ * Cards shown before "Show all": full rows of the grid (9 on the 3-column
+ * layout, 8 on 2 or 4 columns), and 4 on phones, where each card is about a
+ * screen tall.
+ */
 function useFirstCount() {
-  const q = '(min-width: 1024px) and (max-width: 1439.98px)'
-  const [three, setThree] = useState(() => typeof window !== 'undefined' && window.matchMedia(q).matches)
+  const [n, setN] = useState(firstCount)
   useEffect(() => {
-    const m = window.matchMedia(q)
-    const on = () => setThree(m.matches)
-    m.addEventListener('change', on)
-    return () => m.removeEventListener('change', on)
+    const queries = [PHONE, THREE_COLS].map((q) => window.matchMedia(q))
+    const on = () => setN(firstCount())
+    queries.forEach((m) => m.addEventListener('change', on))
+    return () => queries.forEach((m) => m.removeEventListener('change', on))
   }, [])
-  return three ? 9 : 8
+  return n
 }
 
 function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {

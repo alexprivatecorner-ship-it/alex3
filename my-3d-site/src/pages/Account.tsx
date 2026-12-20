@@ -164,7 +164,7 @@ function ProfileForm() {
         <Input label="Name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required maxLength={60} />
         <Input label="Email" value={user!.email} readOnly disabled />
         {note}
-        <button disabled={busy || name.trim() === user!.name} className="rounded-full bg-ink px-5 py-2.5 text-[12px] text-white hover:bg-blue disabled:opacity-30">
+        <button disabled={busy || name.trim() === user!.name} className="rounded-full pointer-coarse:min-h-11 bg-ink px-5 py-2.5 text-[12px] text-white hover:bg-blue disabled:opacity-30">
           {busy ? 'Saving…' : 'Save name'}
         </button>
       </form>
@@ -190,7 +190,7 @@ function PasswordForm() {
         <Input label="Current password" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
         <Input label="New password (8+ characters)" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" minLength={8} required />
         {note}
-        <button disabled={busy} className="rounded-full bg-ink px-5 py-2.5 text-[12px] text-white hover:bg-blue disabled:opacity-30">
+        <button disabled={busy} className="rounded-full pointer-coarse:min-h-11 bg-ink px-5 py-2.5 text-[12px] text-white hover:bg-blue disabled:opacity-30">
           {busy ? 'Saving…' : 'Change password'}
         </button>
       </form>
@@ -211,7 +211,7 @@ function DangerZone() {
     <Panel title="Delete account">
       <p className="text-[11px] leading-relaxed text-ink/55">This removes your account and watchlist for good.</p>
       {!open ? (
-        <button onClick={() => setOpen(true)} className="mt-4 rounded-full border border-rose-300 px-5 py-2.5 text-[12px] text-rose-600 hover:bg-rose-50">
+        <button onClick={() => setOpen(true)} className="mt-4 rounded-full border border-rose-300 px-5 py-2.5 pointer-coarse:min-h-11 text-[12px] text-rose-600 hover:bg-rose-50">
           Delete my account
         </button>
       ) : (
@@ -219,10 +219,10 @@ function DangerZone() {
           <Input label="Enter your password to confirm" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
           {note}
           <div className="flex gap-2">
-            <button disabled={busy} className="rounded-full bg-rose-600 px-5 py-2.5 text-[12px] text-white disabled:opacity-40">
+            <button disabled={busy} className="rounded-full pointer-coarse:min-h-11 bg-rose-600 px-5 py-2.5 text-[12px] text-white disabled:opacity-40">
               {busy ? 'Deleting…' : 'Delete for good'}
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-mist px-5 py-2.5 text-[12px]">
+            <button type="button" onClick={() => setOpen(false)} className="rounded-full bg-mist px-5 py-2.5 text-[12px] pointer-coarse:min-h-11">
               Cancel
             </button>
           </div>

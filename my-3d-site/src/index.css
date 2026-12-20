@@ -106,9 +106,7 @@ section[id] {
  * body copy to 14px. Larger screens keep the original sizes.
  */
 @media (max-width: 639.98px) {
-  .text-\[9px\] {
-    font-size: 11px;
-  }
+  .text-\[9px\],
   .text-\[10px\],
   .text-\[11px\] {
     font-size: 12px;

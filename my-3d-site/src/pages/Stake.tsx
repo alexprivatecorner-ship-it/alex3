@@ -168,7 +168,7 @@ export default function Stake() {
             <CoinIcon ticker={other.symbol} size={28} />
             <span>
               In-app staking for <b>{other.name}</b> is not available yet. You can stake {other.symbol} from your own wallet app; Stakra
-              shows its live rate on the <Link href="/#pools" className="text-blue underline underline-offset-4">pools page</Link>.
+              shows its live rate on the <Link href="/#pools" className="hit relative text-blue underline underline-offset-4">pools page</Link>.
               ETH staking below works today.
             </span>
           </Reveal>
@@ -342,7 +342,7 @@ export default function Stake() {
               <h2 className="text-[14px] font-medium">Check before you stake</h2>
               <div className="mt-3 rounded-2xl bg-mist p-3">
                 <div className="text-[10px] tracking-wider text-ink/45 uppercase">Your wallet should show this contract</div>
-                <a href={etherscan(`address/${LIDO_STETH}`)} target="_blank" rel="noreferrer" className="mt-1 block font-mono text-[11px] break-all text-blue underline-offset-4 hover:underline">
+                <a href={etherscan(`address/${LIDO_STETH}`)} target="_blank" rel="noreferrer" className="hit relative mt-1 block font-mono text-[11px] break-all text-blue underline-offset-4 hover:underline">
                   {LIDO_STETH}
                 </a>
                 <div className="mt-1 text-[10px] text-ink/45">Lido: stETH token · verified on Etherscan</div>

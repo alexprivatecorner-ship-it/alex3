@@ -93,7 +93,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
         className="card mx-auto grid max-w-5xl overflow-hidden md:grid-cols-[1fr_1.1fr]"
       >
         {/* Brand panel */}
-        <div className="relative flex flex-col bg-ink p-8 text-white md:p-10">
+        <div className="relative flex flex-col bg-ink p-8 text-white max-md:order-last md:p-10">
           <span className="grid h-14 w-14 place-items-center rounded-2xl bg-lime text-ink">
             <LogoMark className="h-6 w-6" />
           </span>
