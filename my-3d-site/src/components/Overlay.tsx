@@ -841,7 +841,7 @@ function About() {
         </div>
         <h2 className="mt-8 text-[clamp(1.75rem,1.1rem+2.6vw,3rem)] font-medium tracking-tight">Start earning in under a minute.</h2>
         <p className="mx-auto mt-4 max-w-lg text-[13px] text-white/55">
-          Connect your wallet, choose a pool and subscribe. Your first rewards arrive tomorrow.
+          Pick a pool, check its live rate and stake from your own wallet. Rates are live or estimated, never guaranteed.
         </p>
         <div className="mt-8 flex flex-col justify-center gap-3 sm:flex-row sm:flex-wrap">
           <SlideButton tone="lime" href="#pools">
