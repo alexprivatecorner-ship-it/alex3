@@ -1,30 +1,34 @@
 // Account storage for Vercel: a Redis database from Vercel's Storage tab.
 //
-// Two kinds of connection setting are understood, whichever the database adds:
-// - Upstash REST (KV_REST_API_URL + KV_REST_API_TOKEN, or UPSTASH_REDIS_REST_*,
-//   also with a custom prefix such as STORAGE_KV_REST_API_URL): plain fetch.
-// - A redis:// or rediss:// URL (REDIS_URL or KV_URL, also prefixed), which
-//   any Redis provider gives: the ioredis client.
+// Two kinds of connection setting are understood, under whatever names (and
+// prefix) the database adds:
+// - Upstash REST: <prefix>REST_API_URL + <prefix>REST_API_TOKEN (KV_REST_API_URL,
+//   STORAGE_REST_API_URL, ...) or <prefix>REST_URL + <prefix>REST_TOKEN
+//   (UPSTASH_REDIS_REST_URL, ...): plain fetch.
+// - A redis:// or rediss:// URL in any variable (REDIS_URL, KV_URL, ...), which
+//   every Redis provider gives: the ioredis client.
 
 /** The database settings from the environment, or null when none is connected. */
 export function redisConfig(env = process.env) {
   const names = Object.keys(env).sort()
-  const pick = (exact, suffix) => env[exact] || env[names.find((n) => n.endsWith(suffix) && env[n]) ?? '']
-
-  for (const [urlName, tokenName] of [
+  const pairs = [
     ['KV_REST_API_URL', 'KV_REST_API_TOKEN'],
     ['UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN'],
-  ]) {
-    if (env[urlName] && env[tokenName]) return { rest: { url: env[urlName].replace(/\/+$/, ''), token: env[tokenName] } }
-  }
-  // Same pair under a custom prefix (the prefix must match for both).
+  ]
   for (const n of names) {
-    const m = n.match(/^(.+_)KV_REST_API_URL$/)
-    if (m && env[n] && env[m[1] + 'KV_REST_API_TOKEN'])
-      return { rest: { url: env[n].replace(/\/+$/, ''), token: env[m[1] + 'KV_REST_API_TOKEN'] } }
+    const api = n.match(/^(.*)REST_API_URL$/)
+    const plain = n.match(/^(.*)REST_URL$/)
+    if (api) pairs.push([n, `${api[1]}REST_API_TOKEN`])
+    else if (plain) pairs.push([n, `${plain[1]}REST_TOKEN`])
   }
-  const url = pick('REDIS_URL', '_REDIS_URL') || pick('KV_URL', '_KV_URL')
-  return /^rediss?:\/\//.test(url ?? '') ? { tcp: url } : null
+  for (const [urlName, tokenName] of pairs) {
+    if (/^https?:\/\//.test(env[urlName] ?? '') && env[tokenName])
+      return { rest: { url: env[urlName].replace(/\/+$/, ''), token: env[tokenName] } }
+  }
+  for (const n of ['REDIS_URL', 'KV_URL', ...names]) {
+    if (/^rediss?:\/\//.test(env[n] ?? '')) return { tcp: env[n] }
+  }
+  return null
 }
 
 /**
