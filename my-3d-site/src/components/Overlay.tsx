@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useState } from 'react'
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { useInView } from '../hooks/useInView'
 import Pools from './Pools'
+import { pools as poolList } from '../data/pools'
 import { timeAgo, useLivePools } from '../live/rates'
 import { useLiveTicker } from '../live/ticker'
 import { navigate } from '../router'
@@ -608,6 +609,11 @@ function Leaderboard() {
 /* Features                                                            */
 /* ------------------------------------------------------------------ */
 
+// The Flexibility tab's figures come from the pool list, so they stay true when pools change.
+const openPools = poolList.filter((p) => p.status === 'active')
+const lowestMinimum = Math.min(...openPools.map((p) => p.min))
+const longestLock = Math.max(...openPools.map((p) => p.lockDays))
+
 const featureTabs = [
   {
     id: 'Rewards',
@@ -621,22 +627,22 @@ const featureTabs = [
   },
   {
     id: 'Security',
-    title: 'Audited, non-custodial staking',
-    text: 'Funds stay in audited smart contracts that only you can withdraw from. Validators are monitored around the clock.',
+    title: 'You keep your coins and your keys',
+    text: 'Stakra never holds your funds and never asks for your seed phrase. ETH goes straight from your wallet to Lido’s staking contract. The protocols you stake with have their own fees and risks, such as smart contract risk.',
     cards: [
-      { k: 'Audits', v: '3 firms' },
-      { k: 'Validator uptime', v: '99.9%' },
       { k: 'Custody', v: 'You only' },
+      { k: 'Seed phrase', v: 'Never asked' },
+      { k: 'Stakra fee', v: 'None' },
     ],
   },
   {
     id: 'Flexibility',
-    title: 'Stake and redeem on your terms',
-    text: 'Choose flexible pools to redeem any time, or locked pools for a fixed term. Switch between them as your plans change.',
+    title: 'Flexible or locked, your choice',
+    text: 'Every pool shows its lock before you stake: flexible pools have none, locked pools keep your coins for a set number of days. How fast you can withdraw depends on the protocol; Lido withdrawals can take days.',
     cards: [
-      { k: 'Minimum', v: '$10' },
-      { k: 'Lock options', v: '0–30 days' },
-      { k: 'Redeem', v: 'Any time*' },
+      { k: 'Minimum', v: `From $${lowestMinimum}` },
+      { k: 'Lock options', v: `0–${longestLock} days` },
+      { k: 'Withdrawals', v: 'Per protocol' },
     ],
   },
 ]
