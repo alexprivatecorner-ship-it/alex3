@@ -27,10 +27,10 @@ The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, whi
 |---|---|
 | `src/components/HeadScene.tsx` | Home hero 3D: pearl head with a blue network (from `public/models/head.glb`), orbit rings, caged lime orbs |
 | `src/components/Scene.tsx` | The 3D isometric staking platform: tiles, pedestal with hologram, coin stacks, floating shapes |
-| `src/components/Pools.tsx` + `src/data/pools.ts` | Staking pools: 18 coins with search, filters, sorting; edit `pools.ts` to change coins and rates |
+| `src/components/Pools.tsx` + `src/data/pools.ts` | Staking pools: 18 coins with search, filters, sorting; light blue cards with the yearly rate (LIVE or EST.), terms and an estimated-earnings box that says it is not guaranteed; edit `pools.ts` to change coins and rates |
 | `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
 | `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas and the live price card), leaderboard, feature tabs, rewards calculator, CTA, footer |
-| `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation |
+| `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation; `pool-*` colours and the Inter font for the pool cards |
 | `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, `CoinIcon`, sparkline, section titles |
 | `src/data/coinMeta.ts` + `public/coins/` | Each coin's name, logo file and brand colour. To add a coin's look: put its logo in `public/coins/` and add one line. `CoinIcon` falls back to a coloured badge if a logo is missing |
 | `src/App.tsx` | Lenis smooth scroll, the live-rates provider, and which page to show |

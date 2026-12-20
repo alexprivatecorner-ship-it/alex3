@@ -14,6 +14,20 @@
   --color-lavender: #c4aef5;
   --color-flame: #ff6b1a;
   --breakpoint-desk: 90rem; /* 1440px: wide desktop */
+
+  /* Pool cards: light blue, with a sans font for titles and figures. */
+  --font-card: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --color-pool-ink: #1b2229; /* title */
+  --color-pool-navy: #0e2236; /* figures */
+  --color-pool-muted: #5b6a78; /* labels and notes, dark enough to read on the blue */
+  --color-pool-rate: #0e76aa; /* rate line */
+  --color-pool-ring: #42b0e2; /* ring around the coin logo */
+  --color-pool-bar: #58bce7; /* left edge of the earnings box */
+  --color-pool-badge: #d1eefa; /* ACTIVE badge */
+  --color-pool-badge-ink: #0b6ea0;
+  --color-pool-box: #e6f0f7; /* earnings box */
+  --color-pool-line: #cfe0ec; /* divider under the rate */
+  --color-pool-edge: #d4e0e9; /* card border */
 }
 
 html,
@@ -54,6 +68,12 @@ body {
   background: var(--color-paper);
   border-radius: 28px;
   box-shadow: 0 1px 0 rgb(17 17 20 / 0.04), 0 24px 60px -32px rgb(40 30 80 / 0.35);
+}
+
+/* Pool card: flat light blue panel with square corners */
+.pool-card {
+  background: linear-gradient(180deg, #f8fbfe 0%, #f2f7fb 100%);
+  border: 1px solid var(--color-pool-edge);
 }
 
 /* Moving "STAKE NOW" ticker */

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { rewardFor, termDays, usd } from '../data/pools'
 import { timeAgo, trendingSymbols, useLivePools, type LivePool } from '../live/rates'
-import { Chip, CoinIcon, LiveTag, SectionTitle, SlideButton, Sparkline } from './ui'
+import { Chip, CoinIcon, SectionTitle, SlideButton, Sparkline } from './ui'
 import { useAuth } from '../auth/AuthProvider'
 import { navigate } from '../router'
 
@@ -27,15 +27,16 @@ function horizons(pool: LivePool) {
   return [...new Set([termDays(pool), 90, 365])]
 }
 
+const periodName = (days: number) => (days === 365 ? '1 year' : `${days} days`)
+
 const PHONE = '(max-width: 639.98px)'
-const THREE_COLS = '(min-width: 1024px) and (max-width: 1439.98px)'
+const THREE_COLS = '(min-width: 1024px)'
 const firstCount = () =>
-  typeof window === 'undefined' ? 8 : window.matchMedia(PHONE).matches ? 4 : window.matchMedia(THREE_COLS).matches ? 9 : 8
+  typeof window === 'undefined' ? 9 : window.matchMedia(PHONE).matches ? 4 : window.matchMedia(THREE_COLS).matches ? 9 : 6
 
 /**
- * Cards shown before "Show all": full rows of the grid (9 on the 3-column
- * layout, 8 on 2 or 4 columns), and 4 on phones, where each card is about a
- * screen tall.
+ * Cards shown before "Show all": three full rows of the grid (9 on 3
+ * columns, 6 on 2), and 4 on phones, where each card is about a screen tall.
  */
 function useFirstCount() {
   const [n, setN] = useState(firstCount)
@@ -48,120 +49,166 @@ function useFirstCount() {
   return n
 }
 
-function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
+/** One of the pool's terms: a mono label over a bold figure. */
+function Term({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="font-mono text-[13px] tracking-[0.03em] text-pool-muted">{label}</dt>
+      <dd className="mt-2.5 font-card text-[clamp(15px,5cqw,17.5px)] font-semibold tracking-[-0.01em] whitespace-nowrap text-pool-navy">
+        {children}
+      </dd>
+    </div>
+  )
+}
+
+/**
+ * Light blue pool card. Its padding and type scale with the card's own width
+ * (cqw units), so it keeps the same proportions in every column size.
+ * Rates are yearly and labelled LIVE or EST.; earnings are an estimate at
+ * today's rate, never a promise.
+ */
+function PoolCard({ pool, index, trending }: { pool: LivePool; index: number; trending: boolean }) {
   const paused = pool.status === 'paused'
   const options = horizons(pool)
-  const [days, setDays] = useState(options[0])
+  const [days, setDays] = useState(365)
   const { user, toggleWatch } = useAuth()
   const watched = !!user?.watchlist.includes(pool.symbol)
   const star = () => (user ? toggleWatch(pool.symbol).catch(() => {}) : navigate('/login'))
+  const titleId = useId()
+  const up = (pool.change24h ?? 0) >= 0
   return (
-    <motion.div
+    <motion.article
       layout
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, scale: 0.96 }}
       transition={{ duration: 0.35 }}
-      className={`card flex flex-col p-5 transition duration-300 hover:-translate-y-1 ${paused ? 'opacity-55' : ''}`}
+      aria-labelledby={titleId}
+      data-pool={pool.symbol}
+      className={`pool-card @container flex flex-col transition-[translate,border-color] duration-300 hover:-translate-y-1 hover:border-pool-ring/60 ${
+        paused ? 'opacity-55' : ''
+      }`}
     >
-      <div className="flex items-start gap-3">
-        <CoinIcon ticker={pool.symbol} size={36} />
-        <div className="min-w-0 flex-1">
-          <div className="truncate text-[14px] font-medium" title={pool.name}>
-            {pool.name}
+      <div className="flex flex-1 flex-col p-[clamp(22px,7.6cqw,38px)]">
+        <div className="mb-[clamp(26px,9cqw,44px)] flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-[clamp(12px,3.4cqw,16px)]">
+            <span className="grid size-[clamp(50px,15cqw,62px)] shrink-0 place-items-center rounded-full border-[1.5px] border-pool-ring bg-white">
+              <CoinIcon ticker={pool.symbol} size={34} />
+            </span>
+            <div className="min-w-0 font-mono">
+              <div className="text-[14.5px] tracking-[0.04em] text-pool-muted">{String(index).padStart(2, '0')}</div>
+              {trending && <div className="mt-0.5 text-[11px] whitespace-nowrap text-orange-700">🔥 Trending</div>}
+            </div>
           </div>
-          <div className="truncate text-[10px] text-ink/45" title={`${pool.symbol} · ${pool.network}`}>
-            {pool.symbol} · {pool.network}
-          </div>
+          <span
+            className={`flex h-[60px] w-[72px] shrink-0 justify-center pt-2.5 font-mono text-[12px] font-medium tracking-[0.05em] uppercase ${
+              paused ? 'bg-ink/[0.07] text-ink/60' : 'bg-pool-badge text-pool-badge-ink'
+            }`}
+          >
+            {paused ? 'Paused' : 'Active'}
+          </span>
         </div>
-        <div className="shrink-0 text-right">
-          <div className="text-[clamp(1.125rem,0.95rem+0.75vw,1.25rem)] font-medium text-blue">{pool.apy.toFixed(2)}%</div>
-          {trending ? (
-            <div className="text-[10px] text-flame">🔥 Trending</div>
-          ) : (
-            <LiveTag live={pool.live} />
-          )}
-        </div>
-      </div>
 
-      <div className="mt-4 flex flex-wrap items-center gap-1.5">
-        {pool.lockDays === 0 ? <Chip on>Flexible</Chip> : <Chip className="!border-transparent bg-lavender/60 !text-ink">{pool.lockDays}-day lock</Chip>}
-        {paused && <Chip>Paused</Chip>}
-        {trending && <LiveTag live={pool.live} />}
-        <button
-          type="button"
-          onClick={star}
-          aria-pressed={watched}
-          aria-label={watched ? `Remove ${pool.symbol} from watchlist` : `Add ${pool.symbol} to watchlist`}
-          title={user ? (watched ? 'In your watchlist' : 'Add to watchlist') : 'Log in to save coins'}
-          className={`hit relative ml-auto grid h-7 w-7 place-items-center rounded-full text-[14px] transition ${
-            watched ? 'bg-lime text-ink' : 'bg-mist text-ink/40 hover:text-ink'
-          }`}
-        >
-          {watched ? '★' : '☆'}
-        </button>
-      </div>
+        <div className="flex items-start gap-3">
+          <h3
+            id={titleId}
+            className="min-w-0 flex-1 font-card text-[clamp(24px,8cqw,32px)] leading-[1.15] font-normal tracking-[-0.04em] break-words text-pool-ink"
+          >
+            {pool.symbol} Staking
+          </h3>
+          <button
+            type="button"
+            onClick={star}
+            aria-pressed={watched}
+            aria-label={watched ? `Remove ${pool.symbol} from watchlist` : `Add ${pool.symbol} to watchlist`}
+            title={user ? (watched ? 'In your watchlist' : 'Add to watchlist') : 'Log in to save coins'}
+            className={`hit relative mt-0.5 grid size-9 shrink-0 place-items-center rounded-full border text-[15px] transition ${
+              watched
+                ? 'border-transparent bg-pool-badge text-pool-badge-ink'
+                : 'border-pool-edge bg-white text-pool-muted hover:border-pool-ring hover:text-pool-rate'
+            }`}
+          >
+            {watched ? '★' : '☆'}
+          </button>
+        </div>
+        <p className="mt-[clamp(8px,2.8cqw,14px)] truncate font-card text-[15.5px] text-pool-muted" title={`${pool.name} · ${pool.network}`}>
+          {pool.name} · {pool.network}
+        </p>
 
-      <dl className="mt-4 grid grid-cols-2 gap-3 text-[11px]">
-        <div>
-          <dt className="text-ink/45">Interest / year</dt>
-          <dd className="mt-1 flex min-w-0 items-center gap-2 text-[15px]">
-            {pool.apy.toFixed(2)}%{pool.apyHistory && <Sparkline values={pool.apyHistory} className="h-5 w-14 min-w-8 shrink" />}
-          </dd>
-        </div>
-        <div className="text-right">
-          <dt className="text-ink/45">Minimum</dt>
-          <dd className="mt-1 text-[15px]">{usd(pool.min, 0)}</dd>
-        </div>
-        <div>
-          <dt className="text-ink/45">Price</dt>
-          <dd className="mt-1">
-            {pool.price === undefined ? (
-              '—'
+        <div className="mt-3.5 flex items-end justify-between gap-3 border-b border-pool-line pb-2 font-mono text-[clamp(13px,4.2cqw,14.5px)] tracking-[0.015em] text-pool-rate">
+          <p>
+            <span className="font-medium">{pool.apy.toFixed(2)}%</span> a year ·{' '}
+            {pool.live ? (
+              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+                <span aria-hidden className="h-1.5 w-1.5 animate-pulse rounded-full bg-emerald-500" />
+                LIVE
+              </span>
             ) : (
-              <>
-                {formatPrice(pool.price)}{' '}
-                <span className={(pool.change24h ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-500'}>
-                  {(pool.change24h ?? 0) >= 0 ? '+' : '−'}
-                  {Math.abs(pool.change24h ?? 0).toFixed(2)}%
-                </span>
-              </>
+              'EST.'
             )}
-          </dd>
+          </p>
+          {pool.apyHistory && <Sparkline values={pool.apyHistory} className="mb-1 h-4 w-14 shrink-0" />}
         </div>
-        <div className="text-right">
-          <dt className="text-ink/45">Up to</dt>
-          <dd className="mt-1">{usd(pool.max, 0)}</dd>
-        </div>
-      </dl>
 
-      <div className="mt-4 rounded-2xl bg-mist p-3">
-        <div>
-          <span className="text-[10px] text-ink/45">Est. earning over</span>
-          <div className="mt-1.5 flex flex-wrap gap-1">
-            {options.map((d) => (
-              <Chip key={d} on={d === days} onClick={() => setDays(d)} className="!px-2 !py-0.5 !text-[10px] max-sm:!py-1 max-sm:!text-[12px]">
-                {d === 365 ? '1 yr' : `${d} day`}
-              </Chip>
-            ))}
+        <dl className="mt-[22px] grid grid-cols-[repeat(3,auto)] justify-between gap-x-3">
+          <Term label="From">{usd(pool.min, 0)}</Term>
+          <Term label="Up to">{usd(pool.max, 0)}</Term>
+          <Term label="Duration">{pool.lockDays === 0 ? 'Flexible' : `${pool.lockDays}-day lock`}</Term>
+        </dl>
+
+        <div className="mt-[22px] border-l-4 border-pool-bar bg-pool-box px-[clamp(16px,5.4cqw,22px)] py-[18px]">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <span className="font-mono text-[11.5px] tracking-[0.14em] text-pool-muted uppercase max-sm:text-[12px]">Est. earnings</span>
+            <div role="group" aria-label="Estimate period" className="flex gap-1">
+              {options.map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  onClick={() => setDays(d)}
+                  aria-pressed={d === days}
+                  title={periodName(d)}
+                  className={`hit relative px-1.5 py-0.5 font-mono text-[11px] tracking-wider uppercase transition ${
+                    d === days ? 'bg-white text-pool-badge-ink shadow-[0_1px_2px_rgb(14_34_54/0.08)]' : 'text-pool-muted hover:text-pool-badge-ink'
+                  }`}
+                >
+                  {d === 365 ? '1Y' : `${d}D`}
+                </button>
+              ))}
+            </div>
           </div>
+          <div className="mt-2.5 font-card text-[clamp(18px,6cqw,22px)] font-bold tracking-[-0.02em] text-pool-navy tabular-nums">
+            {usd(rewardFor(pool, pool.min, days))} – {usd(rewardFor(pool, pool.max, days))}
+          </div>
+          <p className="mt-2 font-card text-[14px] leading-snug text-pool-muted tabular-nums">
+            over {periodName(days)} on {usd(pool.min, 0)} – {usd(pool.max, 0)}, at today’s rate. Not guaranteed.
+          </p>
         </div>
-        <div className="mt-2 text-[13px]">
-          {usd(rewardFor(pool, pool.min, days))} – {usd(rewardFor(pool, pool.max, days))}
-        </div>
-        <div className="text-[10px] text-ink/40">
-          on {usd(pool.min, 0)} – {usd(pool.max, 0)} staked
-        </div>
-      </div>
 
-      {/* Pinned to the bottom so buttons line up across a row of cards */}
-      <div className="mt-auto pt-4">
-        <SlideButton disabled={paused} onClick={() => navigate(pool.symbol === 'ETH' ? '/stake' : `/stake?coin=${pool.symbol}`)} className="w-full">
-          {paused ? 'Temporarily paused' : `Slide to stake ${pool.symbol}`}
-        </SlideButton>
-        <div className="mt-2 text-center text-[10px] text-ink/40">{pool.apySource ? `Rate via ${pool.apySource}` : 'Network estimate'}</div>
+        <p className="mt-4 flex flex-wrap items-baseline gap-x-2 font-mono text-[12px] text-pool-muted">
+          Price
+          {pool.price === undefined ? (
+            <span>—</span>
+          ) : (
+            <>
+              <span className="font-medium text-pool-navy tabular-nums">{formatPrice(pool.price)}</span>
+              <span className={up ? 'text-emerald-700' : 'text-rose-700'}>
+                {up ? '+' : '−'}
+                {Math.abs(pool.change24h ?? 0).toFixed(2)}%
+              </span>
+              <span>24h</span>
+            </>
+          )}
+        </p>
+
+        {/* Pinned to the bottom so buttons line up across a row of cards */}
+        <div className="mt-auto pt-5">
+          <SlideButton disabled={paused} onClick={() => navigate(pool.symbol === 'ETH' ? '/stake' : `/stake?coin=${pool.symbol}`)} className="w-full">
+            {paused ? 'Temporarily paused' : `Slide to stake ${pool.symbol}`}
+          </SlideButton>
+          <p className="mt-2 text-center font-mono text-[11px] text-pool-muted">{pool.apySource ? `Rate via ${pool.apySource}` : 'Network estimate'}</p>
+        </div>
       </div>
-    </motion.div>
+    </motion.article>
   )
 }
 
@@ -281,10 +328,10 @@ export default function Pools() {
           </div>
         </div>
 
-        <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 desk:grid-cols-4">
+        <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           <AnimatePresence mode="popLayout">
-            {visible.map((p) => (
-              <PoolCard key={p.symbol} pool={p} trending={trending.has(p.symbol)} />
+            {visible.map((p, i) => (
+              <PoolCard key={p.symbol} pool={p} index={i + 1} trending={trending.has(p.symbol)} />
             ))}
           </AnimatePresence>
         </motion.div>
