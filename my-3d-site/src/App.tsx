@@ -14,6 +14,7 @@ const About = lazy(() => import('./pages/About'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 const Account = lazy(() => import('./pages/Account'))
 const Stake = lazy(() => import('./pages/Stake'))
+const Admin = lazy(() => import('./pages/Admin'))
 
 export default function App() {
   const page = usePage()
@@ -90,6 +91,8 @@ export default function App() {
             <Account />
           ) : page === 'stake' ? (
             <Stake key={search} />
+          ) : page === 'admin' ? (
+            <Admin />
           ) : (
             <Overlay />
           )}

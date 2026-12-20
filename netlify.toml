@@ -18,6 +18,12 @@
   [headers.values]
     Cache-Control = "public, max-age=604800"
 
+# The admin page stays out of search engines.
+[[headers]]
+  for = "/admin"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # /news and /about are handled in the browser: serve the app for every path.
 [[redirects]]
   from = "/*"

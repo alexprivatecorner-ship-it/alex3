@@ -50,6 +50,37 @@ export function redisStore(config, prefix, fetchImpl = fetch) {
     async delete(key) {
       await run('DEL', prefix + key)
     },
+    // Keys under the prefix (without it), shaped like Netlify Blobs' list().
+    async list() {
+      const keys = new Set() // SCAN can return a key twice
+      let cursor = '0'
+      do {
+        const [next, batch] = await run('SCAN', cursor, 'MATCH', globEscape(prefix) + '*', 'COUNT', '500')
+        cursor = String(next)
+        for (const k of batch) keys.add(k.slice(prefix.length))
+      } while (cursor !== '0')
+      return { blobs: [...keys].map((key) => ({ key })) }
+    },
+    // Many values at once (MGET), in the order of `keys`; null for missing or unreadable ones.
+    async getMany(keys) {
+      const out = []
+      for (let i = 0; i < keys.length; i += 100) {
+        const values = await run('MGET', ...keys.slice(i, i + 100).map((k) => prefix + k))
+        for (const v of values) out.push(parseOrNull(v))
+      }
+      return out
+    },
+  }
+}
+
+const globEscape = (s) => s.replace(/[*?[\]\\]/g, '\\$&')
+
+function parseOrNull(value) {
+  if (value == null) return null
+  try {
+    return JSON.parse(value)
+  } catch {
+    return null
   }
 }
 

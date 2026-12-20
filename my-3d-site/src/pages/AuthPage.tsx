@@ -6,6 +6,12 @@ import { LogoMark, SlideButton } from '../components/ui'
 
 const perks = ['Save a watchlist of coins', 'See live rates for your coins on one page', 'Free. No deposit, no referral code']
 
+/** Where to go after logging in: ?next=/admin and the like (pages on this site only), else the account page. */
+function nextPage() {
+  const next = new URLSearchParams(location.search).get('next') ?? ''
+  return /^\/[a-z]+$/.test(next) ? next : '/account'
+}
+
 function Field({
   label,
   type = 'text',
@@ -60,6 +66,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const isSignup = mode === 'signup'
+  // Switching between log in and sign up keeps where to go afterwards.
+  const keepNext = nextPage() === '/account' ? '' : '?next=' + nextPage()
 
   useEffect(() => {
     document.title = (isSignup ? 'Sign up' : 'Log in') + ' — Stakra'
@@ -67,7 +75,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
   // Already signed in: go to the account page.
   useEffect(() => {
-    if (status === 'in') navigate('/account', { replace: true })
+    if (status === 'in') navigate(nextPage(), { replace: true })
   }, [status])
 
   const submit = async (e: FormEvent) => {
@@ -77,7 +85,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
     try {
       if (isSignup) await signup({ name, email, password })
       else await login({ email, password })
-      navigate('/account', { replace: true })
+      navigate(nextPage(), { replace: true })
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong.')
     } finally {
@@ -122,7 +130,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
             {(['login', 'signup'] as const).map((m) => (
               <Link
                 key={m}
-                href={'/' + m}
+                href={'/' + m + keepNext}
                 aria-current={mode === m ? 'page' : undefined}
                 className={`grid min-h-10 place-items-center rounded-full py-2.5 text-center transition pointer-coarse:min-h-11 ${mode === m ? 'bg-white shadow-sm' : 'text-ink/50 hover:text-ink'}`}
               >
@@ -177,7 +185,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
           <p className="mt-6 text-center text-[11px] text-ink/55">
             {isSignup ? 'Already have an account? ' : "Don't have an account? "}
-            <Link href={isSignup ? '/login' : '/signup'} className="hit relative text-blue underline underline-offset-4">
+            <Link href={(isSignup ? '/login' : '/signup') + keepNext} className="hit relative text-blue underline underline-offset-4">
               {isSignup ? 'Log in' : 'Sign up free'}
             </Link>
           </p>

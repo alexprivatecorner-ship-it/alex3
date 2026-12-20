@@ -42,6 +42,7 @@ The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, whi
 | `src/pages/About.tsx` | About page: values, data sources, risks, what Stakra will never do, FAQ |
 | `src/auth/AuthProvider.tsx` | Logged-in user state and calls to the account API |
 | `src/pages/AuthPage.tsx`, `src/pages/Account.tsx` | Log in / sign up page, and the account page (watchlist, name, password, delete) |
+| `src/pages/Admin.tsx` | Admin page: account counts, the accounts list and service health, for the accounts in `ADMIN_USER_IDS` |
 | `server/auth-core.mjs` | Account API at `/api/auth/*` (any storage); `api/auth.js` runs it on Vercel with Upstash Redis (`server/redis-store.mjs`), `netlify/functions/auth.mjs` on Netlify with Blobs |
 | `server/news-core.mjs` | Reads the CoinDesk, Cointelegraph and Decrypt RSS feeds and returns JSON at `/api/news` (`api/news.js` on Vercel, `netlify/functions/news.mjs` on Netlify) |
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
@@ -89,6 +90,7 @@ Pages: `/login`, `/signup`, `/account`. The backend is `server/auth-core.mjs`, s
 | `PATCH /api/auth/me` `{name?, watchlist?}` | Update name or watchlist |
 | `POST /api/auth/password` `{current, next}` | Change password (signs out other devices) |
 | `DELETE /api/auth/me` `{password}` | Delete the account |
+| `GET /api/auth/admin` | Admin only: account counts and the list of accounts (see Admin page) |
 
 - **Storage:** on Vercel, Redis (keys `stakra:users:*` and `stakra:meta:*`; connect it under *Storage* as described in Hosting). On Netlify, Netlify Blobs (stores `stakra-users` and `stakra-auth-meta`).
 - **Passwords:** hashed with scrypt and a random salt. Plain passwords are never stored.
@@ -98,6 +100,18 @@ Pages: `/login`, `/signup`, `/account`. The backend is `server/auth-core.mjs`, s
 - **Not included yet:** email verification and "forgot password" (both need an email-sending service), and Google sign-in (needs a Google OAuth client).
 
 The API only runs on the host (or `vercel dev`). With `npm run dev`, the log in page shows that accounts are not available.
+
+## Admin page (`/admin`)
+
+A private page for the site's owner. It shows how many accounts there are (and how many joined this week and month), the list of accounts (name, email, join date, watchlist, with search), and whether the account database, the news feed and the live rates are working. It is read-only and never shows password data.
+
+To make your account the admin (once the database is connected):
+
+1. Sign up on the site, then open `/admin`. It shows your account ID with a Copy button.
+2. In Vercel, open **Settings → Environment Variables** and add `ADMIN_USER_IDS` with that ID as the value, for Production. For more than one admin, separate the IDs with commas.
+3. Redeploy, then reload `/admin`.
+
+Admins are named by account ID, not email: sign-up does not check that an email belongs to the person typing it, so someone could register the owner's address first, but an ID only exists once its account does. Other visitors who open `/admin` see that the page is only for admins; the API answers them with 401 or 403 and no data. The page is also kept out of search engines (`X-Robots-Tag: noindex` in `vercel.json`).
 
 ## Staking from your wallet (`/stake`)
 

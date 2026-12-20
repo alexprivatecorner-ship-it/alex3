@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 import { useAuth } from '../auth/AuthProvider'
 import { useLivePools } from '../live/rates'
-import { navigate } from '../router'
+import { Link, navigate } from '../router'
 import { usd } from '../data/pools'
 import { CoinIcon, LiveTag, Reveal, SlideButton, Sparkline } from '../components/ui'
 
@@ -270,6 +270,11 @@ export default function Account() {
               <p className="mt-1 text-[11px] break-words text-ink/50">
                 {user.email} · member since {since}
               </p>
+              {user.admin && (
+                <Link href="/admin" className="hit relative mt-1.5 inline-block text-[11px] text-blue underline underline-offset-4">
+                  Open the admin page
+                </Link>
+              )}
             </div>
           </div>
           <div className="flex gap-2">

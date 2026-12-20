@@ -6,7 +6,7 @@ import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 
  * The host serves index.html for every path (see vercel.json or
  * netlify.toml), and this picks the page from location.pathname.
  */
-export type Page = 'home' | 'news' | 'about' | 'login' | 'signup' | 'account' | 'stake'
+export type Page = 'home' | 'news' | 'about' | 'login' | 'signup' | 'account' | 'stake' | 'admin'
 
 export function pageFromPath(path: string): Page {
   const p = path.replace(/\/+$/, '')
@@ -16,6 +16,7 @@ export function pageFromPath(path: string): Page {
   if (p === '/signup') return 'signup'
   if (p === '/account') return 'account'
   if (p === '/stake') return 'stake'
+  if (p === '/admin') return 'admin'
   return 'home'
 }
 

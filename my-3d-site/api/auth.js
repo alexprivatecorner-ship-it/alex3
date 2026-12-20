@@ -3,6 +3,7 @@
 // Users are kept in Redis (see server/redis-store.mjs). Optional: set
 // AUTH_SECRET in Vercel's environment variables to choose the cookie signing
 // key yourself; otherwise one is generated and kept in the database.
+// ADMIN_USER_IDS (account IDs, comma-separated) says who may open /admin.
 
 import { createAuthHandler } from '../server/auth-core.mjs'
 import { redisConfig, redisStore } from '../server/redis-store.mjs'
@@ -22,6 +23,8 @@ async function auth(req) {
     users: redisStore(db, 'stakra:users:'),
     meta: redisStore(db, 'stakra:meta:'),
     secret: process.env.AUTH_SECRET || undefined,
+    adminIds: process.env.ADMIN_USER_IDS,
+    storageName: db.rest ? 'Upstash Redis' : 'Redis',
   })
 
   // Give the shared handler the URL the browser used: the public host (for the

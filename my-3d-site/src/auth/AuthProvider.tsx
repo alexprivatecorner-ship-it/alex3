@@ -6,7 +6,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
  * an HttpOnly cookie, so the page never sees the token: it just asks /me.
  */
 
-export type User = { id: string; email: string; name: string; createdAt: string; watchlist: string[] }
+/** `admin` is set only for accounts named in the server's ADMIN_USER_IDS. */
+export type User = { id: string; email: string; name: string; createdAt: string; watchlist: string[]; admin?: boolean }
 type Status = 'loading' | 'in' | 'out' | 'unavailable'
 
 type Ctx = {

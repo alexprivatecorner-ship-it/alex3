@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from 'framer-motion'
-import { Calculator, ChevronRight, House, Info, Layers, LayoutGrid, LogOut, Newspaper, Search, Trophy, UserRound, X } from 'lucide-react'
+import { Calculator, ChevronRight, House, Info, Layers, LayoutGrid, LogOut, Newspaper, Search, ShieldCheck, Trophy, UserRound, X } from 'lucide-react'
 import { Link, navigate, type Page } from '../router'
 import { useAuth } from '../auth/AuthProvider'
 import { trendingSymbols, useLivePools } from '../live/rates'
@@ -18,7 +18,7 @@ import { Chevron, SlideButton } from './ui'
 const MOBILE = '(max-width: 1023.98px)'
 const ICON = { className: 'h-[22px] w-[22px]', strokeWidth: 1.9, 'aria-hidden': true } as const
 /** Pages reached through the More sheet: More is highlighted on them. */
-const MORE_PAGES: Page[] = ['news', 'about', 'account', 'login', 'signup']
+const MORE_PAGES: Page[] = ['news', 'about', 'account', 'login', 'signup', 'admin']
 
 function useMediaQuery(query: string) {
   const [match, setMatch] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches)
@@ -518,6 +518,7 @@ function MoreSheet({
               <SheetItem icon={<Info {...ICON} />} label="About" current={page === 'about'} onClick={() => onGo('/about')} />
               <SheetItem icon={<Search {...ICON} />} label="Search coins" onClick={onSearch} />
               {user && <SheetItem icon={<UserRound {...ICON} />} label="Profile" current={page === 'account'} onClick={() => onGo('/account')} />}
+              {user?.admin && <SheetItem icon={<ShieldCheck {...ICON} />} label="Admin" current={page === 'admin'} onClick={() => onGo('/admin')} />}
             </ul>
 
             {status !== 'loading' && (

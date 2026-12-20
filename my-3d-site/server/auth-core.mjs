@@ -1,5 +1,5 @@
 // Account API for Stakra: sign up, log in, log out, profile, watchlist,
-// password change and account deletion.
+// password change and account deletion, plus a read-only admin list of accounts.
 //
 // Storage is passed in, so this file works on any host: Upstash Redis on Vercel
 // (api/auth.js), Netlify Blobs on Netlify (netlify/functions/auth.mjs), a Map
@@ -12,6 +12,9 @@
 //   signs out every other device.
 // - Requests that change anything must come from this site (Origin check).
 // - After 5 wrong passwords an email is locked for 15 minutes.
+// - The admin list (GET /admin) is only for account IDs named in ADMIN_USER_IDS.
+//   IDs, not emails: there is no email check at sign-up, so anyone could
+//   register someone else's address, but an ID exists only once its account does.
 
 import { createHash, createHmac, randomBytes, randomUUID, scrypt as scryptCb, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
@@ -24,6 +27,7 @@ const MAX_FAILS = 5
 const LOCK_MS = 15 * 60 * 1000
 const MAX_BODY = 10_000
 const SCRYPT = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 }
+const MAX_LISTED = 2000 // accounts shown on the admin page (all are counted)
 
 const b64url = (buf) => Buffer.from(buf).toString('base64url')
 const sha256 = (s) => createHash('sha256').update(s).digest('hex')
@@ -75,12 +79,20 @@ function validWatchlist(list) {
 
 const publicUser = (u) => ({ id: u.id, email: u.email, name: u.name, createdAt: u.createdAt, watchlist: u.watchlist ?? [] })
 
+/** Account IDs allowed on the admin page, from ADMIN_USER_IDS ("id1, id2"). */
+export const parseAdminIds = (value) => new Set(String(value ?? '').split(/[\s,]+/).filter(Boolean))
+
 /**
- * @param {{ users: Store, meta: Store, secret?: string, now?: () => number }} deps
- *   Store = { get(key, {type:'json'}), setJSON(key, value, opts?) -> {modified}, delete(key) }
+ * @param {{ users: Store, meta: Store, secret?: string, now?: () => number, adminIds?: string, storageName?: string }} deps
+ *   Store = { get(key, {type:'json'}), setJSON(key, value, opts?) -> {modified}, delete(key),
+ *             list() -> {blobs: [{key}]} (admin page only), getMany?(keys) -> values }
  */
-export function createAuthHandler({ users, meta, secret: fixedSecret, now = Date.now }) {
+export function createAuthHandler({ users, meta, secret: fixedSecret, now = Date.now, adminIds, storageName = 'Database' }) {
   let secretPromise
+  const admins = parseAdminIds(adminIds)
+  const isAdmin = (u) => admins.has(u.id)
+  // What the browser gets about a user: never the password hash or salt.
+  const toPublic = (u) => ({ ...publicUser(u), ...(isAdmin(u) && { admin: true }) })
 
   // Signing key: AUTH_SECRET if set, otherwise one generated once and kept in the meta store.
   function getSecret() {
@@ -176,6 +188,20 @@ export function createAuthHandler({ users, meta, secret: fixedSecret, now = Date
     await meta.setJSON('fail_' + key, count >= MAX_FAILS ? { count: 0, until: now() + LOCK_MS } : { count })
   }
 
+  // Every account, for the admin page. Stores list their keys the way Netlify
+  // Blobs does ({ blobs: [{ key }] }); the Redis store also reads many at once.
+  async function allUsers() {
+    if (typeof users.list !== 'function') throw new HttpError(501, 'This storage cannot list accounts.')
+    const { blobs = [] } = await users.list()
+    const keys = blobs.map((b) => b.key).filter((k) => k.startsWith('u_'))
+    if (typeof users.getMany === 'function') return (await users.getMany(keys)).filter(Boolean)
+    const out = []
+    for (let i = 0; i < keys.length; i += 25) {
+      out.push(...(await Promise.all(keys.slice(i, i + 25).map((k) => users.get(k, { type: 'json' })))))
+    }
+    return out.filter(Boolean)
+  }
+
   const routes = {
     'POST /signup': async (req) => {
       const d = await body(req)
@@ -186,7 +212,7 @@ export function createAuthHandler({ users, meta, secret: fixedSecret, now = Date
       const user = { id: randomUUID(), email, name, salt, hash, sv: 1, createdAt: new Date(now()).toISOString(), watchlist: [] }
       const res = await users.setJSON(userKey(email), user, { onlyIfNew: true })
       if (res && res.modified === false) throw new HttpError(409, 'An account with this email already exists. Try logging in.')
-      return [201, { user: publicUser(user) }, await sessionCookie(req, user)]
+      return [201, { user: toPublic(user) }, await sessionCookie(req, user)]
     },
 
     'POST /login': async (req) => {
@@ -201,12 +227,12 @@ export function createAuthHandler({ users, meta, secret: fixedSecret, now = Date
         throw new HttpError(401, 'Email or password is incorrect.')
       }
       await meta.delete('fail_' + key)
-      return [200, { user: publicUser(user) }, await sessionCookie(req, user)]
+      return [200, { user: toPublic(user) }, await sessionCookie(req, user)]
     },
 
     'POST /logout': async (req) => [200, { ok: true }, clearCookie(req)],
 
-    'GET /me': async (req) => [200, { user: publicUser(await requireUser(req)) }],
+    'GET /me': async (req) => [200, { user: toPublic(await requireUser(req)) }],
 
     'PATCH /me': async (req) => {
       const user = await requireUser(req)
@@ -214,7 +240,7 @@ export function createAuthHandler({ users, meta, secret: fixedSecret, now = Date
       if (d.name !== undefined) user.name = validName(d.name)
       if (d.watchlist !== undefined) user.watchlist = validWatchlist(d.watchlist)
       await users.setJSON(userKey(user.email), user)
-      return [200, { user: publicUser(user) }]
+      return [200, { user: toPublic(user) }]
     },
 
     'POST /password': async (req) => {
@@ -225,6 +251,35 @@ export function createAuthHandler({ users, meta, secret: fixedSecret, now = Date
       await users.setJSON(userKey(user.email), user)
       // New cookie for this device; other devices are signed out.
       return [200, { ok: true }, await sessionCookie(req, user)]
+    },
+
+    // Read-only list of accounts for the site's admin (see ADMIN_USER_IDS).
+    'GET /admin': async (req) => {
+      const user = await requireUser(req)
+      if (!isAdmin(user)) {
+        // Their own ID, so the site owner can make this account the admin.
+        return [403, { error: 'Only the site admin can open this page.', adminSet: admins.size > 0, accountId: user.id }]
+      }
+      const started = performance.now()
+      const all = await allUsers()
+      const ms = Math.round(performance.now() - started)
+      const t = now()
+      const time = (u) => Date.parse(u.createdAt) || 0
+      const joinedWithin = (days) => all.filter((u) => t - time(u) < days * 864e5).length
+      all.sort((a, b) => time(b) - time(a))
+      return [
+        200,
+        {
+          total: all.length,
+          last7Days: joinedWithin(7),
+          last30Days: joinedWithin(30),
+          users: all
+            .slice(0, MAX_LISTED)
+            .map((u) => ({ id: u.id, name: u.name, email: u.email, createdAt: u.createdAt, watchlist: u.watchlist ?? [] })),
+          storage: { name: storageName, ms },
+          at: new Date(t).toISOString(),
+        },
+      ]
     },
 
     'DELETE /me': async (req) => {
