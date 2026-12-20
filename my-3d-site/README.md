@@ -35,7 +35,9 @@ The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, whi
 | `src/data/coinMeta.ts` + `public/coins/` | Each coin's name, logo file and brand colour. To add a coin's look: put its logo in `public/coins/` and add one line. `CoinIcon` falls back to a coloured badge if a logo is missing |
 | `src/App.tsx` | Lenis smooth scroll, the live-rates provider, and which page to show |
 | `src/router.tsx` | Tiny router for the pages (the host serves `index.html` for every path) |
-| `src/components/Chrome.tsx` | Shared nav (with mobile menu) and footer |
+| `src/components/Chrome.tsx` | Top bar and footer. From 1024px the top bar has the full menu; below that it shows the logo, search and log in |
+| `src/components/BottomNav.tsx` | Phones and tablets (below 1024px): app-style bottom bar (Home, Pools, Stake, Leaderboard, More) and the More sheet (Calculator, News, About, Search coins, account). Hides while scrolling down and while the keyboard is open |
+| `src/sections.ts` | Home sections in menu order, which one is on screen, and "Search coins" |
 | `src/pages/News.tsx` | News page: headlines with coin filters, search, and a live market sidebar |
 | `src/pages/About.tsx` | About page: values, data sources, risks, what Stakra will never do, FAQ |
 | `src/auth/AuthProvider.tsx` | Logged-in user state and calls to the account API |
@@ -43,7 +45,7 @@ The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, whi
 | `server/auth-core.mjs` | Account API at `/api/auth/*` (any storage); `api/auth.js` runs it on Vercel with Upstash Redis (`server/redis-store.mjs`), `netlify/functions/auth.mjs` on Netlify with Blobs |
 | `server/news-core.mjs` | Reads the CoinDesk, Cointelegraph and Decrypt RSS feeds and returns JSON at `/api/news` (`api/news.js` on Vercel, `netlify/functions/news.mjs` on Netlify) |
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
-| `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform |
+| `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform, and scrolling to a section from code |
 
 ## Performance
 

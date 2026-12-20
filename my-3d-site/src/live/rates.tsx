@@ -211,6 +211,15 @@ export function useLivePools() {
   return ctx
 }
 
+/** The three highest live rates among open pools: these get the "Trending" flag. */
+export function trendingSymbols(pools: LivePool[]) {
+  return pools
+    .filter((p) => p.live && p.status === 'active')
+    .sort((a, b) => b.apy - a.apy)
+    .slice(0, 3)
+    .map((p) => p.symbol)
+}
+
 /** "just now", "3 min ago", "2 h ago". */
 export function timeAgo(ts: number, now = Date.now()) {
   const s = Math.max(0, Math.round((now - ts) / 1000))

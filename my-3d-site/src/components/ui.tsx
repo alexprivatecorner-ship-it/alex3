@@ -39,8 +39,9 @@ export function Logo() {
   )
 }
 
-const Chevron = ({ dir = 'right' }: { dir?: 'right' | 'left' }) => (
-  <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+/** The arrow in the blue knob of "Launch App" and the slide buttons. */
+export const Chevron = ({ dir = 'right', className = 'h-3.5 w-3.5' }: { dir?: 'right' | 'left'; className?: string }) => (
+  <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
     <path d={dir === 'right' ? 'm9 6 6 6-6 6' : 'm15 6-6 6 6 6'} />
   </svg>
 )

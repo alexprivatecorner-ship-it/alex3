@@ -2,7 +2,8 @@ import { Suspense, lazy, useEffect, useRef } from 'react'
 import Lenis from 'lenis'
 import Overlay from './components/Overlay'
 import { Footer, Nav } from './components/Chrome'
-import { scrollState } from './scroll'
+import BottomNav from './components/BottomNav'
+import { ownScroll, scrollState, scroller } from './scroll'
 import { LiveRatesProvider } from './live/rates'
 import { usePage, useSearch } from './router'
 import { AuthProvider } from './auth/AuthProvider'
@@ -23,6 +24,7 @@ export default function App() {
   useEffect(() => {
     const lenis = new Lenis({ lerp: 0.08, anchors: { offset: -64 } })
     lenisRef.current = lenis
+    scroller.lenis = lenis
     lenis.on('scroll', (l: Lenis) => {
       scrollState.progress = l.progress || 0
     })
@@ -30,8 +32,33 @@ export default function App() {
       lenis.raf(time)
       id = requestAnimationFrame(raf)
     })
+    // Opened at a home section (/#pools from another page): the browser looks
+    // for the section before React has drawn it, so jump there now, and stay
+    // on it while live data above it fills in, until the visitor scrolls.
+    const section = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null
+    const settle = new AbortController()
+    let jump = 0
+    if (section) {
+      const go = () => {
+        ownScroll(400)
+        lenis.resize()
+        lenis.scrollTo(section, { offset: -64, immediate: true, force: true })
+      }
+      jump = requestAnimationFrame(go)
+      const grow = new ResizeObserver(go)
+      grow.observe(document.body)
+      const timer = setTimeout(() => settle.abort(), 4000)
+      settle.signal.addEventListener('abort', () => {
+        grow.disconnect()
+        clearTimeout(timer)
+      })
+      for (const t of ['wheel', 'touchstart', 'pointerdown', 'keydown']) addEventListener(t, () => settle.abort(), { once: true, passive: true, signal: settle.signal })
+    }
     return () => {
       cancelAnimationFrame(id)
+      cancelAnimationFrame(jump)
+      settle.abort()
+      scroller.lenis = null
       lenis.destroy()
     }
   }, [])
@@ -68,6 +95,7 @@ export default function App() {
           )}
         </Suspense>
         <Footer />
+        <BottomNav page={page} />
       </LiveRatesProvider>
     </AuthProvider>
   )

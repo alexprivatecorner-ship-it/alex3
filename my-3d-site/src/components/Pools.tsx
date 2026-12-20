@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { rewardFor, termDays, usd } from '../data/pools'
-import { timeAgo, useLivePools, type LivePool } from '../live/rates'
+import { timeAgo, trendingSymbols, useLivePools, type LivePool } from '../live/rates'
 import { Chip, CoinIcon, LiveTag, SectionTitle, SlideButton, Sparkline } from './ui'
 import { useAuth } from '../auth/AuthProvider'
 import { navigate } from '../router'
@@ -195,14 +195,7 @@ export default function Pools() {
 
   // The three highest live rates among open pools get a "Trending" flag.
   const trending = useMemo(
-    () =>
-      new Set(
-        pools
-          .filter((p) => p.live && p.status === 'active')
-          .sort((a, b) => b.apy - a.apy)
-          .slice(0, 3)
-          .map((p) => p.symbol),
-      ),
+    () => new Set(trendingSymbols(pools)),
     [pools],
   )
 
@@ -233,6 +226,8 @@ export default function Pools() {
                 <path d="m20 20-3.5-3.5" />
               </svg>
               <input
+                id="pool-search"
+                enterKeyHint="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search coin"

@@ -33,6 +33,18 @@ html.lenis body {
   height: auto;
 }
 
+/* Page behind an open bottom sheet stays put. */
+html.no-scroll,
+html.no-scroll body {
+  overflow: hidden;
+}
+
+/* viewport-fit=cover: keep content clear of an iPhone's notch in landscape. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}
+
 .lenis.lenis-smooth {
   scroll-behavior: auto !important;
 }
