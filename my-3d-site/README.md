@@ -17,7 +17,7 @@ The site is deployed on Vercel from this repo. Project settings: **Root Director
 
 - `vercel.json` serves `index.html` for every page path (so `/news`, `/stake` etc. load directly), sends `/api/auth/*` to the account API, and caches built assets.
 - `api/news.js` and `api/auth.js` are Vercel Functions; the code they share is in `server/`.
-- **Accounts need a database:** in the Vercel project open *Storage*, add **Upstash for Redis** (the free plan is enough) and connect it to this project, then redeploy. That adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`; until then the log in page says accounts are not available.
+- **Accounts need a database:** in the Vercel project open *Storage*, add a Redis database (**Upstash for Redis** or **Redis**, the free plan is enough) and connect it to this project, then redeploy (env vars only reach new deployments). `server/redis-store.mjs` reads either kind of setting it adds: Upstash's `KV_REST_API_URL` + `KV_REST_API_TOKEN`, or a `REDIS_URL` / `KV_URL` (also with a custom prefix). Until then the log in page says accounts are not available.
 
 The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, which use the same `server/` code and Netlify Blobs for accounts).
 
@@ -87,7 +87,7 @@ Pages: `/login`, `/signup`, `/account`. The backend is `server/auth-core.mjs`, s
 | `POST /api/auth/password` `{current, next}` | Change password (signs out other devices) |
 | `DELETE /api/auth/me` `{password}` | Delete the account |
 
-- **Storage:** on Vercel, Upstash Redis (keys `stakra:users:*` and `stakra:meta:*`; connect it under *Storage* as described in Hosting). On Netlify, Netlify Blobs (stores `stakra-users` and `stakra-auth-meta`).
+- **Storage:** on Vercel, Redis (keys `stakra:users:*` and `stakra:meta:*`; connect it under *Storage* as described in Hosting). On Netlify, Netlify Blobs (stores `stakra-users` and `stakra-auth-meta`).
 - **Passwords:** hashed with scrypt and a random salt. Plain passwords are never stored.
 - **Sessions:** a signed cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 days). Page scripts cannot read it.
 - **Protection:** requests that change data must come from the site itself (Origin check). After 5 wrong passwords, that email is locked for 15 minutes.

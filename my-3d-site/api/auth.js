@@ -1,6 +1,6 @@
 // Vercel Function for the account API. vercel.json rewrites /api/auth/<route>
 // to /api/auth?route=<route>; the shared handler is in server/auth-core.mjs.
-// Users are kept in Upstash Redis (see server/redis-store.mjs). Optional: set
+// Users are kept in Redis (see server/redis-store.mjs). Optional: set
 // AUTH_SECRET in Vercel's environment variables to choose the cookie signing
 // key yourself; otherwise one is generated and kept in the database.
 
