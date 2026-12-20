@@ -21,6 +21,56 @@ The site is deployed on Vercel from this repo. Project settings: **Root Director
 
 The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, which use the same `server/` code and Netlify Blobs for accounts).
 
+## Editing the site
+
+Three ways, easiest first. Whichever you use, what you push to the branch goes live on Vercel in about a minute (see *Hosting* above).
+
+**1. Ask Claude Code.** Say what to change in plain words, like "make the pool card title bigger" or "set the USDT minimum to $50". It edits, tests and pushes, and the app's Changes panel shows every line that changed.
+
+**2. Edit on GitHub (nothing to install).** Open the file on GitHub, click the pencil ✏️, change it and click *Commit changes*. Pressing `.` on the repo page opens a full code editor in the browser.
+
+**3. Edit on your computer** (the page updates as you save). Install Node.js 22 or newer, Git and an editor such as VS Code, then run these once:
+
+```bash
+git clone https://github.com/alexprivatecorner-ship-it/alex3.git
+cd alex3/my-3d-site
+npm install
+```
+
+Each time you work, run `git pull` (to get the latest changes), then start the preview:
+
+```bash
+npm run dev
+```
+
+Open the address it prints, usually http://localhost:5173. This preview only serves the front end, so the News page and log in don't work in it (the API runs on the host, or with `vercel dev`). To publish, this checks that the site still builds, then pushes:
+
+```bash
+npm run build && git add -A && git commit -m "describe your change" && git push
+```
+
+Git asks you to sign in to GitHub the first time. If the push is rejected because the branch has newer commits (for example from Claude Code), run `git pull` and push again.
+
+**Which file to edit** (paths start in `my-3d-site/`; the full list is under *Where things live*):
+
+| To change | Edit |
+|---|---|
+| Coins, minimum and maximum amounts, lock days | `src/data/pools.ts` |
+| How the pool cards look | `src/components/Pools.tsx` |
+| Colors, fonts, background | `src/index.css` (the `@theme` block at the top) |
+| Home page sections: hero, leaderboard, features, calculator | `src/components/Overlay.tsx` |
+| Top menu and footer | `src/components/Chrome.tsx` |
+| Phone bottom bar | `src/components/BottomNav.tsx` |
+| News, About, Log in, Account and Stake pages | `src/pages/` |
+| Browser tab title | `index.html` |
+| Coin logos | `public/coins/` and `src/data/coinMeta.ts` |
+
+Good to know:
+
+- There is one branch and no test copy of the site, so whatever you push is live. To undo a change that broke the site, run `git revert --no-edit HEAD && git push`, or ask Claude Code.
+- Never put passwords or API keys in a file. They go in Vercel under *Settings → Environment Variables*.
+- `api/` and `server/` run the accounts and the news feed; change them with care.
+
 ## Where things live
 
 | File | What it does |
@@ -29,7 +79,7 @@ The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, whi
 | `src/components/Scene.tsx` | The 3D isometric staking platform: tiles, pedestal with hologram, coin stacks, floating shapes |
 | `src/components/Pools.tsx` + `src/data/pools.ts` | Staking pools: 18 coins with search, filters, sorting; light blue cards with the yearly rate (LIVE or EST.), terms and an estimated-earnings box that says it is not guaranteed; edit `pools.ts` to change coins and rates |
 | `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
-| `src/components/Overlay.tsx` | The page: nav, hero (with the 3D canvas and the live price card), leaderboard, feature tabs, rewards calculator, CTA, footer |
+| `src/components/Overlay.tsx` | The home page sections: ticker, hero (with the 3D canvas and the live price card), 3D platform, leaderboard, feature tabs, rewards calculator and the closing banner. The top bar and footer are in `Chrome.tsx` |
 | `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation; `pool-*` colours and the Inter font for the pool cards |
 | `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, `CoinIcon`, sparkline, section titles |
 | `src/data/coinMeta.ts` + `public/coins/` | Each coin's name, logo file and brand colour. To add a coin's look: put its logo in `public/coins/` and add one line. `CoinIcon` falls back to a coloured badge if a logo is missing |
