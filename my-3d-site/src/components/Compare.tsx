@@ -5,6 +5,7 @@ import { Check, X } from 'lucide-react'
 import { MAX_COMPARE, type Compare } from '../compare'
 import { rewardFor, usd } from '../data/pools'
 import { timeAgo, useLivePools, type LivePool } from '../live/rates'
+import { overlayOnTop, popOverlay, pushOverlay, settleOverlay } from '../overlay'
 import { navigate } from '../router'
 import { scroller } from '../scroll'
 import { Chip, CoinIcon, Sparkline } from './ui'
@@ -29,7 +30,7 @@ const PRESETS = [100, 1_000, 10_000]
 /* ------------------------------------------------------------------ */
 
 const HIST = 'stakraCompare'
-const onTop = () => (history.state as Record<string, unknown> | null)?.[HIST] === true
+const onTop = () => overlayOnTop(HIST)
 
 /** True while any part of the element is on screen. */
 function useInView(ref: RefObject<Element | null>) {
@@ -91,13 +92,20 @@ export function CompareDock({ compare, area }: { compare: Compare; area: RefObje
 
   // A reload while the panel was open leaves its entry behind: tidy it up.
   useEffect(() => {
-    if (onTop()) history.replaceState(null, '')
+    if (onTop()) {
+      history.replaceState(null, '')
+      settleOverlay()
+    }
   }, [])
 
   // Back closes the panel.
   useEffect(() => {
     if (!open) return
-    const onPop = () => !onTop() && setOpen(false)
+    const onPop = () => {
+      if (onTop()) return
+      settleOverlay()
+      setOpen(false)
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [open])
@@ -122,18 +130,22 @@ export function CompareDock({ compare, area }: { compare: Compare; area: RefObje
   }, [showing])
 
   const openPanel = () => {
-    history.pushState({ [HIST]: true }, '')
+    pushOverlay(HIST)
     setOpen(true)
   }
   const closePanel = () => {
     setOpen(false)
-    if (onTop()) history.back()
+    void popOverlay(HIST)
   }
   const removeFrom = (symbol: string) => {
     remove(symbol)
     if (n <= 2) closePanel() // one pool left: nothing to compare
   }
-  const stake = (p: LivePool) => navigate(p.symbol === 'ETH' ? '/stake' : `/stake?coin=${p.symbol}`, { replace: onTop() })
+  // Leaves the way closing does (a step back first), so Back from /stake returns to the pools as if the panel had never opened.
+  const stake = (p: LivePool) => {
+    const to = p.symbol === 'ETH' ? '/stake' : `/stake?coin=${p.symbol}`
+    void popOverlay(HIST).then(() => navigate(to))
+  }
 
   const onKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {

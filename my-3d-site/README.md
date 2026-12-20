@@ -99,6 +99,7 @@ Good to know:
 | `server/news-core.mjs` | Reads the CoinDesk, Cointelegraph and Decrypt RSS feeds and returns JSON at `/api/news` (`api/news.js` on Vercel, `netlify/functions/news.mjs` on Netlify) |
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
 | `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform, and scrolling to a section from code |
+| `src/overlay.ts` | The Back button for the More sheet and the Compare panel: opening one adds a history entry and Back closes it, and the page and keyboard focus stay where they were, even when the address ends in `#pools` |
 
 ## Performance
 

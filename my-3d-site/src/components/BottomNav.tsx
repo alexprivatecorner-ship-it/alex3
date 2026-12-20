@@ -4,6 +4,7 @@ import { Calculator, ChevronRight, House, Info, Layers, LayoutGrid, LogOut, News
 import { Link, navigate, type Page } from '../router'
 import { useAuth } from '../auth/AuthProvider'
 import { trendingSymbols, useLivePools } from '../live/rates'
+import { overlayOnTop, popOverlay, pushOverlay, settleOverlay } from '../overlay'
 import { focusPoolSearch, ownScroll, scroller, scrollToId } from '../scroll'
 import { openCoinSearch, useActiveSection } from '../sections'
 import { Chevron, SlideButton } from './ui'
@@ -170,7 +171,7 @@ function useTrendingDot(lookingAtPools: boolean) {
 /* ------------------------------------------------------------------ */
 
 const SHEET = 'stakraSheet'
-const sheetOnTop = () => (history.state as Record<string, unknown> | null)?.[SHEET] === true
+const sheetOnTop = () => overlayOnTop(SHEET)
 
 export default function BottomNav({ page }: { page: Page }) {
   const mobile = useMediaQuery(MOBILE)
@@ -192,13 +193,20 @@ function MobileNav({ page }: { page: Page }) {
 
   // A reload while the sheet was open leaves its entry behind: tidy it up.
   useEffect(() => {
-    if (sheetOnTop()) history.replaceState(null, '')
+    if (sheetOnTop()) {
+      history.replaceState(null, '')
+      settleOverlay()
+    }
   }, [])
 
   // Back closes the sheet.
   useEffect(() => {
     if (!open) return
-    const onPop = () => !sheetOnTop() && setSheetOn(null)
+    const onPop = () => {
+      if (sheetOnTop()) return
+      settleOverlay()
+      setSheetOn(null)
+    }
     window.addEventListener('popstate', onPop)
     return () => window.removeEventListener('popstate', onPop)
   }, [open])
@@ -219,28 +227,19 @@ function MobileNav({ page }: { page: Page }) {
   }, [open])
 
   const openSheet = () => {
-    history.pushState({ [SHEET]: true }, '')
+    pushOverlay(SHEET)
     setSheetOn(page)
   }
 
   /** Closes the sheet; resolves once its history entry is gone (so scrolling after it sticks). */
   const closeSheet = () => {
     setSheetOn(null)
-    if (!sheetOnTop()) return Promise.resolve()
-    return new Promise<void>((resolve) => {
-      const done = () => {
-        window.removeEventListener('popstate', done)
-        resolve()
-      }
-      window.addEventListener('popstate', done)
-      history.back()
-    })
+    return popOverlay(SHEET)
   }
 
-  /** Another page: replaces the sheet's entry, so Back from there returns here. */
+  /** Another page: leaves the way closing does (a step back first), so Back from there returns here. */
   const goTo = (href: string) => {
-    navigate(href, { replace: sheetOnTop() })
-    setSheetOn(null)
+    void closeSheet().then(() => navigate(href))
   }
 
   const toSection = (id: string) => {
