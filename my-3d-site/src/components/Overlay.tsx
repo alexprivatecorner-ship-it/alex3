@@ -244,6 +244,7 @@ function SignalCard() {
   const pool = pools.find((p) => p.symbol === symbol)
   const { status, tick, closes } = useLiveTicker(symbol, view.visible)
   const streaming = !!tick && status === 'live'
+  const reduce = useReducedMotion()
   const change = tick?.changePct ?? pool?.change24h
   const price = tick?.price ?? pool?.price
 
@@ -259,9 +260,21 @@ function SignalCard() {
           <span>
             {symbol} / USD · {streaming ? 'live' : status === 'connecting' && !tick ? 'connecting' : 'delayed'}
           </span>
-          <svg viewBox="0 0 24 24" className={`h-5 w-5 ${streaming ? 'text-lime' : 'text-white/40'}`} fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+          {/* Blinks each time a fresh update arrives (about once a second). */}
+          <motion.svg
+            key={tick?.at}
+            initial={reduce || !streaming ? false : { scale: 1.35, opacity: 0.4 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.45, ease: 'easeOut' }}
+            viewBox="0 0 24 24"
+            className={`h-5 w-5 ${streaming ? 'text-lime' : 'text-white/40'}`}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            aria-hidden
+          >
             <path d="M2 12h4l3-7 4 14 3-7h6" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
+          </motion.svg>
         </div>
 
         <div className="mt-3 grid grid-cols-5 gap-1" role="group" aria-label="Choose a coin">
