@@ -1,10 +1,11 @@
-// Netlify Function serving the account API at /api/auth/*.
+// Netlify Function serving the account API at /api/auth/* (shared handler in
+// server/auth-core.mjs; on Vercel the same API is api/auth.js).
 // Users are stored in Netlify Blobs (built into Netlify, no setup needed).
 // Optional: set AUTH_SECRET in Netlify's environment variables to choose the
 // cookie signing key yourself; otherwise one is generated and kept in Blobs.
 
 import { getStore } from '@netlify/blobs'
-import { createAuthHandler } from '../lib/auth-core.mjs'
+import { createAuthHandler } from '../../server/auth-core.mjs'
 
 let handler
 

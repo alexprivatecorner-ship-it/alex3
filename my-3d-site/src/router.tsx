@@ -3,8 +3,8 @@ import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 
 
 /**
  * A very small router: a handful of pages do not need a library.
- * Netlify serves index.html for every path (see netlify.toml), and this picks
- * the page from location.pathname.
+ * The host serves index.html for every path (see vercel.json or
+ * netlify.toml), and this picks the page from location.pathname.
  */
 export type Page = 'home' | 'news' | 'about' | 'login' | 'signup' | 'account' | 'stake'
 

@@ -1,8 +1,9 @@
 // Account API for Stakra: sign up, log in, log out, profile, watchlist,
 // password change and account deletion.
 //
-// Storage is passed in (Netlify Blobs in production, a Map in tests), so this
-// file has no Netlify-specific code. See netlify/functions/auth.mjs.
+// Storage is passed in, so this file works on any host: Upstash Redis on Vercel
+// (api/auth.js), Netlify Blobs on Netlify (netlify/functions/auth.mjs), a Map
+// in tests.
 //
 // Security notes
 // - Passwords are hashed with scrypt and a random salt; only the hash is stored.

@@ -11,6 +11,16 @@ npm run dev
 
 Open http://localhost:5173. Build for production with `npm run build`.
 
+## Hosting (Vercel)
+
+The site is deployed on Vercel from this repo. Project settings: **Root Directory** `my-3d-site`, framework preset Vite (the rest comes from `vercel.json`). Every push to the branch deploys.
+
+- `vercel.json` serves `index.html` for every page path (so `/news`, `/stake` etc. load directly), sends `/api/auth/*` to the account API, and caches built assets.
+- `api/news.js` and `api/auth.js` are Vercel Functions; the code they share is in `server/`.
+- **Accounts need a database:** in the Vercel project open *Storage*, add **Upstash for Redis** (the free plan is enough) and connect it to this project, then redeploy. That adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`; until then the log in page says accounts are not available.
+
+The Netlify setup still works too (`/netlify.toml` and `netlify/functions/`, which use the same `server/` code and Netlify Blobs for accounts).
+
 ## Where things live
 
 | File | What it does |
@@ -24,14 +34,14 @@ Open http://localhost:5173. Build for production with `npm run build`.
 | `src/components/ui.tsx` | Shared pieces: slide-to-stake button, chips, `CoinIcon`, sparkline, section titles |
 | `src/data/coinMeta.ts` + `public/coins/` | Each coin's name, logo file and brand colour. To add a coin's look: put its logo in `public/coins/` and add one line. `CoinIcon` falls back to a coloured badge if a logo is missing |
 | `src/App.tsx` | Lenis smooth scroll, the live-rates provider, and which page to show |
-| `src/router.tsx` | Tiny router for `/`, `/news` and `/about` (Netlify serves `index.html` for every path) |
+| `src/router.tsx` | Tiny router for the pages (the host serves `index.html` for every path) |
 | `src/components/Chrome.tsx` | Shared nav (with mobile menu) and footer |
 | `src/pages/News.tsx` | News page: headlines with coin filters, search, and a live market sidebar |
 | `src/pages/About.tsx` | About page: values, data sources, risks, what Stakra will never do, FAQ |
 | `src/auth/AuthProvider.tsx` | Logged-in user state and calls to the account API |
 | `src/pages/AuthPage.tsx`, `src/pages/Account.tsx` | Log in / sign up page, and the account page (watchlist, name, password, delete) |
-| `netlify/functions/auth.mjs` + `netlify/lib/auth-core.mjs` | Account API at `/api/auth/*`, storing users in Netlify Blobs |
-| `netlify/functions/news.mjs` | Netlify Function that reads the CoinDesk, Cointelegraph and Decrypt RSS feeds and returns JSON |
+| `server/auth-core.mjs` | Account API at `/api/auth/*` (any storage); `api/auth.js` runs it on Vercel with Upstash Redis (`server/redis-store.mjs`), `netlify/functions/auth.mjs` on Netlify with Blobs |
+| `server/news-core.mjs` | Reads the CoinDesk, Cointelegraph and Decrypt RSS feeds and returns JSON at `/api/news` (`api/news.js` on Vercel, `netlify/functions/news.mjs` on Netlify) |
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
 | `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform |
 
@@ -61,11 +71,11 @@ three, @react-three/fiber, @react-three/drei, gsap (intro animation), framer-mot
 
 ## News
 
-Browsers can't read news RSS feeds directly (CORS), and the free news APIs now need a key. So `netlify/functions/news.mjs` fetches the public RSS feeds of CoinDesk, Cointelegraph and Decrypt on Netlify's servers, merges them, and returns JSON at `/.netlify/functions/news`. Netlify's CDN caches it for 10 minutes. To add a feed, add it to `FEEDS` in that file. The function only runs on Netlify (or `netlify dev`), not with `npm run dev`; there the News page shows "News is unavailable".
+Browsers can't read news RSS feeds directly (CORS), and the free news APIs now need a key. So `server/news-core.mjs` fetches the public RSS feeds of CoinDesk, Cointelegraph and Decrypt on the server, merges them, and returns JSON at `/api/news`. The CDN caches it for 10 minutes. To add a feed, add it to `FEEDS` in that file. The function only runs on the host (or `vercel dev`), not with `npm run dev`; there the News page shows "News is unavailable".
 
 ## Accounts (log in / sign up)
 
-Pages: `/login`, `/signup`, `/account`. The backend is `netlify/functions/auth.mjs`, served at `/api/auth/*`:
+Pages: `/login`, `/signup`, `/account`. The backend is `server/auth-core.mjs`, served at `/api/auth/*` (by `api/auth.js` on Vercel):
 
 | Request | What it does |
 |---|---|
@@ -77,14 +87,14 @@ Pages: `/login`, `/signup`, `/account`. The backend is `netlify/functions/auth.m
 | `POST /api/auth/password` `{current, next}` | Change password (signs out other devices) |
 | `DELETE /api/auth/me` `{password}` | Delete the account |
 
-- **Storage:** Netlify Blobs (stores `stakra-users` and `stakra-auth-meta`), built into Netlify, so no database account is needed. You can see the stored data under *Blobs* in the Netlify dashboard.
+- **Storage:** on Vercel, Upstash Redis (keys `stakra:users:*` and `stakra:meta:*`; connect it under *Storage* as described in Hosting). On Netlify, Netlify Blobs (stores `stakra-users` and `stakra-auth-meta`).
 - **Passwords:** hashed with scrypt and a random salt. Plain passwords are never stored.
 - **Sessions:** a signed cookie (`HttpOnly`, `Secure`, `SameSite=Lax`, 30 days). Page scripts cannot read it.
 - **Protection:** requests that change data must come from the site itself (Origin check). After 5 wrong passwords, that email is locked for 15 minutes.
-- **Signing key:** generated on first use and kept in Blobs. To set your own, add an `AUTH_SECRET` environment variable in Netlify (a long random string); changing it signs everyone out.
+- **Signing key:** generated on first use and kept in the database. To set your own, add an `AUTH_SECRET` environment variable in the host's settings (a long random string); changing it signs everyone out.
 - **Not included yet:** email verification and "forgot password" (both need an email-sending service), and Google sign-in (needs a Google OAuth client).
 
-The API only runs on Netlify (or `netlify dev`). With `npm run dev`, the log in page shows that accounts are not available.
+The API only runs on the host (or `vercel dev`). With `npm run dev`, the log in page shows that accounts are not available.
 
 ## Staking from your wallet (`/stake`)
 

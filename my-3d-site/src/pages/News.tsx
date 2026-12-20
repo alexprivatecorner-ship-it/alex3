@@ -5,13 +5,13 @@ import { Chip, CoinIcon, Reveal, SlideButton } from '../components/ui'
 
 /**
  * Crypto headlines from the public RSS feeds of CoinDesk, Cointelegraph and
- * Decrypt. Browsers cannot read those feeds directly (CORS), so a Netlify
- * Function (netlify/functions/news.mjs) fetches and merges them and returns
- * JSON. Results are also cached in localStorage for CACHE_MS.
+ * Decrypt. Browsers cannot read those feeds directly (CORS), so a server
+ * function at /api/news (server/news-core.mjs) fetches and merges them and
+ * returns JSON. Results are also cached in localStorage for CACHE_MS.
  */
 
 const CACHE_KEY = 'stakra-news-v2'
-const NEWS_URL = '/.netlify/functions/news'
+const NEWS_URL = '/api/news'
 const CACHE_MS = 10 * 60 * 1000
 const TIMEOUT_MS = 12_000
 

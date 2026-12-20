@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 /**
- * Talks to the account API (netlify/functions/auth.mjs). The session lives in
+ * Talks to the account API at /api/auth (server/auth-core.mjs). The session lives in
  * an HttpOnly cookie, so the page never sees the token: it just asks /me.
  */
 

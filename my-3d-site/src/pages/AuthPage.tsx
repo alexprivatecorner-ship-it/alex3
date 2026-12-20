@@ -138,7 +138,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'signup' }) {
 
           {status === 'unavailable' && (
             <p className="mt-6 rounded-2xl bg-amber-50 px-4 py-3 text-[11px] text-amber-800">
-              Accounts are not available on this server right now. They work on the live site.
+              Accounts are not available on this server right now.
             </p>
           )}
 

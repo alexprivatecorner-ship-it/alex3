@@ -1,106 +1,18 @@
-// Netlify Function: /.netlify/functions/news
-//
-// Reads the public RSS feeds of a few crypto news sites on the server (browsers
-// cannot read them directly because of CORS), merges them and returns JSON.
-// No API key needed. Netlify's CDN caches the response for 10 minutes, so the
-// feeds are fetched at most a few times an hour however many people visit.
+// Netlify Function: /api/news. Merged crypto news from public RSS feeds; the
+// shared code is in server/news-core.mjs. Netlify's CDN caches the answer.
 
-export const FEEDS = [
-  { source: 'CoinDesk', url: 'https://www.coindesk.com/arc/outboundfeeds/rss/' },
-  { source: 'Cointelegraph', url: 'https://cointelegraph.com/rss' },
-  { source: 'Decrypt', url: 'https://decrypt.co/feed' },
-]
+import { BROWSER_CACHE, cdnCache, loadNews } from '../../server/news-core.mjs'
 
-const decode = (s = '') =>
-  s
-    .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(+n))
-    .replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
-    .replace(/&quot;/g, '"')
-    .replace(/&apos;|&#39;/g, "'")
-    .replace(/&lt;/g, '<')
-    .replace(/&gt;/g, '>')
-    .replace(/&nbsp;/g, ' ')
-    .replace(/&amp;/g, '&')
-    .trim()
-
-const text = (html) => decode(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
-
-const tag = (xml, name) => {
-  const m = xml.match(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)</${name}>`, 'i'))
-  return m ? m[1] : ''
-}
-
-const attr = (xml, name, a) => {
-  const m = xml.match(new RegExp(`<${name}\\s[^>]*${a}="([^"]+)"`, 'i'))
-  return m ? decode(m[1]) : ''
-}
-
-const httpUrl = (u) => {
-  try {
-    const url = new URL(u)
-    return url.protocol === 'https:' || url.protocol === 'http:' ? url.href : ''
-  } catch {
-    return ''
-  }
-}
-
-export function parseFeed(xml, source) {
-  const items = xml.match(/<item[\s>][\s\S]*?<\/item>/gi) ?? []
-  return items
-    .map((it) => {
-      const title = text(tag(it, 'title'))
-      const url = httpUrl(decode(tag(it, 'link')) || attr(it, 'guid', 'isPermaLink'))
-      const published = Date.parse(decode(tag(it, 'pubDate')) || decode(tag(it, 'dc:date')))
-      const desc = tag(it, 'description') || tag(it, 'content:encoded')
-      const image = httpUrl(
-        attr(it, 'media:content', 'url') ||
-          attr(it, 'media:thumbnail', 'url') ||
-          (/image\//.test(attr(it, 'enclosure', 'type')) ? attr(it, 'enclosure', 'url') : '') ||
-          (decode(desc).match(/<img[^>]+src="([^"]+)"/i)?.[1] ?? ''),
-      )
-      const tags = [...it.matchAll(/<category[^>]*>([\s\S]*?)<\/category>/gi)].map((m) => text(m[1])).filter(Boolean)
-      return {
-        id: url,
-        title,
-        url,
-        image: image || undefined,
-        body: text(desc).slice(0, 600),
-        source,
-        publishedAt: Number.isFinite(published) ? published : 0,
-        tags: [...new Set(tags.map((t) => t.toUpperCase()))].slice(0, 6),
-      }
-    })
-    .filter((a) => a.title && a.url)
-}
-
-async function getFeed({ source, url }) {
-  const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), 8000)
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { 'user-agent': 'StakraNews/1.0 (+rss reader)' } })
-    if (!res.ok) throw new Error(`${res.status}`)
-    return parseFeed(await res.text(), source)
-  } finally {
-    clearTimeout(t)
-  }
-}
-
-export default async function handler() {
-  const results = await Promise.allSettled(FEEDS.map(getFeed))
-  const items = results
-    .flatMap((r) => (r.status === 'fulfilled' ? r.value : []))
-    .sort((a, b) => b.publishedAt - a.publishedAt)
-    .slice(0, 80)
-  const sources = FEEDS.filter((_, i) => results[i].status === 'fulfilled' && results[i].value.length).map((f) => f.source)
-  const ok = items.length > 0
-  return new Response(JSON.stringify({ at: Date.now(), sources, items }), {
+export default async function news() {
+  const { ok, body } = await loadNews()
+  return new Response(body, {
     status: ok ? 200 : 502,
     headers: {
       'content-type': 'application/json; charset=utf-8',
-      'cache-control': 'public, max-age=300',
-      // Netlify's CDN keeps a good answer for 10 minutes; a failure only for 1.
-      'netlify-cdn-cache-control': ok ? 'public, s-maxage=600, stale-while-revalidate=300' : 'public, s-maxage=60',
+      'cache-control': BROWSER_CACHE,
+      'netlify-cdn-cache-control': `public, ${cdnCache(ok)}`,
     },
   })
 }
+
+export const config = { path: '/api/news' }
