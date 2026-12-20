@@ -6,7 +6,7 @@ import { useEffect, useState, type AnchorHTMLAttributes, type MouseEvent } from 
  * Netlify serves index.html for every path (see netlify.toml), and this picks
  * the page from location.pathname.
  */
-export type Page = 'home' | 'news' | 'about' | 'login' | 'signup' | 'account'
+export type Page = 'home' | 'news' | 'about' | 'login' | 'signup' | 'account' | 'stake'
 
 export function pageFromPath(path: string): Page {
   const p = path.replace(/\/+$/, '')
@@ -15,6 +15,7 @@ export function pageFromPath(path: string): Page {
   if (p === '/login') return 'login'
   if (p === '/signup') return 'signup'
   if (p === '/account') return 'account'
+  if (p === '/stake') return 'stake'
   return 'home'
 }
 
@@ -23,6 +24,21 @@ const listeners = new Set<() => void>()
 export function navigate(to: string, { replace = false } = {}) {
   history[replace ? 'replaceState' : 'pushState'](null, '', new URL(to, location.href))
   listeners.forEach((l) => l())
+}
+
+/** The query string (e.g. "?coin=SOL"), kept in step with navigate() and Back. */
+export function useSearch(): string {
+  const [search, setSearch] = useState(() => location.search)
+  useEffect(() => {
+    const update = () => setSearch(location.search)
+    listeners.add(update)
+    window.addEventListener('popstate', update)
+    return () => {
+      listeners.delete(update)
+      window.removeEventListener('popstate', update)
+    }
+  }, [])
+  return search
 }
 
 export function usePage(): Page {

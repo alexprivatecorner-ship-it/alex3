@@ -85,3 +85,13 @@ Pages: `/login`, `/signup`, `/account`. The backend is `netlify/functions/auth.m
 - **Not included yet:** email verification and "forgot password" (both need an email-sending service), and Google sign-in (needs a Google OAuth client).
 
 The API only runs on Netlify (or `netlify dev`). With `npm run dev`, the log in page shows that accounts are not available.
+
+## Staking from your wallet (`/stake`)
+
+`src/pages/Stake.tsx` + `src/wallet/evm.ts`. Visitors connect their own Ethereum wallet
+(MetaMask or any EIP-1193 wallet) and stake ETH with **Lido**: the transaction calls
+`submit(0x0)` on the stETH contract `0xae7ab96520DE3A18E5e111B5EaAb095312D7fE84` and is
+signed in the wallet. Balances are read through the wallet itself. Stakra holds no coins,
+stores nothing, adds no fee and sets no referral. "Launch App" and every pool card's
+"Slide to stake" open this page; coins other than ETH show a note that in-app staking for
+them is not available yet.

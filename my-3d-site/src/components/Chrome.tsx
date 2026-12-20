@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Link, type Page } from '../router'
+import { Link, navigate, type Page } from '../router'
 import { Logo, SlideButton } from './ui'
 import { useAuth } from '../auth/AuthProvider'
 
@@ -97,7 +97,7 @@ export function Nav({ page }: { page: Page }) {
               </Link>
             )
           )}
-          <SlideButton href={page === 'home' ? '#calculator' : '/#calculator'} className="!h-11 max-sm:!hidden">
+          <SlideButton onClick={() => navigate('/stake')} className="!h-11 max-sm:!hidden">
             Launch App
           </SlideButton>
           <button
@@ -151,8 +151,10 @@ export function Nav({ page }: { page: Page }) {
                 </>
               )}
               <SlideButton
-                href={page === 'home' ? '#calculator' : '/#calculator'}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  setOpen(false)
+                  navigate('/stake')
+                }}
                 className="col-span-2 mt-1 w-full sm:hidden"
               >
                 Launch App

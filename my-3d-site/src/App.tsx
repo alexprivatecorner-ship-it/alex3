@@ -4,7 +4,7 @@ import Overlay from './components/Overlay'
 import { Footer, Nav } from './components/Chrome'
 import { scrollState } from './scroll'
 import { LiveRatesProvider } from './live/rates'
-import { usePage } from './router'
+import { usePage, useSearch } from './router'
 import { AuthProvider } from './auth/AuthProvider'
 
 // Pages other than home are separate files, loaded only when opened.
@@ -12,9 +12,11 @@ const News = lazy(() => import('./pages/News'))
 const About = lazy(() => import('./pages/About'))
 const AuthPage = lazy(() => import('./pages/AuthPage'))
 const Account = lazy(() => import('./pages/Account'))
+const Stake = lazy(() => import('./pages/Stake'))
 
 export default function App() {
   const page = usePage()
+  const search = useSearch()
   const lenisRef = useRef<Lenis | null>(null)
 
   // Smooth scrolling; its progress also turns the 3D platform.
@@ -59,6 +61,8 @@ export default function App() {
             <AuthPage key={page} mode={page} />
           ) : page === 'account' ? (
             <Account />
+          ) : page === 'stake' ? (
+            <Stake key={search} />
           ) : (
             <Overlay />
           )}

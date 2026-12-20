@@ -148,7 +148,7 @@ function PoolCard({ pool, trending }: { pool: LivePool; trending: boolean }) {
 
       {/* Pinned to the bottom so buttons line up across a row of cards */}
       <div className="mt-auto pt-4">
-        <SlideButton disabled={paused} className="w-full">
+        <SlideButton disabled={paused} onClick={() => navigate(pool.symbol === 'ETH' ? '/stake' : `/stake?coin=${pool.symbol}`)} className="w-full">
           {paused ? 'Temporarily paused' : `Slide to stake ${pool.symbol}`}
         </SlideButton>
         <div className="mt-2 text-center text-[10px] text-ink/40">{pool.apySource ? `Rate via ${pool.apySource}` : 'Network estimate'}</div>

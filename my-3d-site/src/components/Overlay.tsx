@@ -3,6 +3,7 @@ import { AnimatePresence, animate, motion, useMotionValue, useTransform } from '
 import { useInView } from '../hooks/useInView'
 import Pools from './Pools'
 import { timeAgo, useLivePools } from '../live/rates'
+import { navigate } from '../router'
 import { AreaChart, Chip, CoinIcon, IconButton, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline } from './ui'
 
 // The 3D scenes (three.js and friends) load as separate files after the page
@@ -728,7 +729,7 @@ function Calculator() {
               <span className="text-white/55">Balance after {months} mo</span>
               <AnimatedNumber value={total} prefix="$" />
             </div>
-            <SlideButton tone="lime" href="#pools" className="mt-6 w-full">
+            <SlideButton tone="lime" onClick={() => navigate(pool.symbol === 'ETH' ? '/stake' : `/stake?coin=${pool.symbol}`)} className="mt-6 w-full">
               Slide to stake {pool.symbol}
             </SlideButton>
           </div>
