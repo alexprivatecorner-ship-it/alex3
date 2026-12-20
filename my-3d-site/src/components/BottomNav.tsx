@@ -96,12 +96,18 @@ function useKeyboardOpen() {
 /**
  * Hidden while the visitor scrolls down, shown again on the way up, near the
  * top and at the end of the page. Scrolls the site starts itself (a nav tap,
- * opening at a section) don't count.
+ * opening at a section) don't count, nor the page shifting on its own while
+ * live data loads above the screen.
  */
 function useHideOnScroll(page: Page) {
   const [hiddenOn, setHiddenOn] = useState<Page | null>(null)
   useEffect(() => {
     let last = window.scrollY
+    let input = 0 // last time the visitor touched, scrolled or pressed a key
+    const touched = () => {
+      input = Date.now()
+    }
+    const inputs = ['touchstart', 'touchmove', 'wheel', 'pointerdown', 'keydown'] as const
     const on = () => {
       const y = window.scrollY
       const atEnd = y + window.innerHeight >= document.documentElement.scrollHeight - 48
@@ -119,10 +125,15 @@ function useHideOnScroll(page: Page) {
       if (Math.abs(y - last) < 8) return
       const down = y > last
       last = y
+      if (down && Date.now() - input > 2500) return
       setHiddenOn(down ? page : null)
     }
+    for (const t of inputs) window.addEventListener(t, touched, { passive: true, capture: true })
     window.addEventListener('scroll', on, { passive: true })
-    return () => window.removeEventListener('scroll', on)
+    return () => {
+      for (const t of inputs) window.removeEventListener(t, touched, { capture: true })
+      window.removeEventListener('scroll', on)
+    }
   }, [page])
   return hiddenOn === page // a new page starts with the bar shown
 }

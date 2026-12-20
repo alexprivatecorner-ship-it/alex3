@@ -11,9 +11,9 @@ export const scrollState = { progress: 0 }
  */
 export const scroller: { lenis: Lenis | null; ownUntil: number } = { lenis: null, ownUntil: 0 }
 
-/** Marks the scrolling about to start as the site's own. */
+/** Marks the next `ms` of scrolling as the site's own (only ever extends the window). */
 export function ownScroll(ms = 1500) {
-  scroller.ownUntil = Date.now() + ms
+  scroller.ownUntil = Math.max(scroller.ownUntil, Date.now() + ms)
 }
 
 /** Smoothly scrolls to a home-page section, below the fixed top bar. False if it isn't on this page. */
