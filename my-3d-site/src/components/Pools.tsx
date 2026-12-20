@@ -1,8 +1,10 @@
-import { type ReactNode, useEffect, useId, useMemo, useState } from 'react'
+import { type ReactNode, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import { rewardFor, termDays, usd } from '../data/pools'
+import { formatPrice, rewardFor, termDays, usd } from '../data/pools'
 import { timeAgo, trendingSymbols, useLivePools, type LivePool } from '../live/rates'
 import { Chip, CoinIcon, SectionTitle, SlideButton, Sparkline } from './ui'
+import { CompareCheck, CompareDock } from './Compare'
+import { useCompare } from '../compare'
 import { useAuth } from '../auth/AuthProvider'
 import { navigate } from '../router'
 
@@ -15,12 +17,6 @@ const filters: { id: Filter; label: string }[] = [
   { id: 'locked', label: 'Locked' },
   { id: 'stable', label: 'Stablecoins' },
 ]
-
-function formatPrice(n: number) {
-  if (n >= 1) return usd(n)
-  if (n >= 0.01) return '$' + n.toFixed(4)
-  return '$' + n.toPrecision(3)
-}
 
 /** Periods to estimate earnings over: the lock (or 30 days), then 90 days and a year. */
 function horizons(pool: LivePool) {
@@ -67,7 +63,19 @@ function Term({ label, children }: { label: string; children: ReactNode }) {
  * Rates are yearly and labelled LIVE or EST.; earnings are an estimate at
  * today's rate, never a promise.
  */
-function PoolCard({ pool, index, trending }: { pool: LivePool; index: number; trending: boolean }) {
+function PoolCard({
+  pool,
+  index,
+  trending,
+  comparing,
+  onCompare,
+}: {
+  pool: LivePool
+  index: number
+  trending: boolean
+  comparing: boolean
+  onCompare: () => void
+}) {
   const paused = pool.status === 'paused'
   const options = horizons(pool)
   const [days, setDays] = useState(365)
@@ -184,21 +192,26 @@ function PoolCard({ pool, index, trending }: { pool: LivePool; index: number; tr
           </p>
         </div>
 
-        <p className="mt-4 flex flex-wrap items-baseline gap-x-2 font-mono text-[12px] text-pool-muted">
-          Price
-          {pool.price === undefined ? (
-            <span>—</span>
-          ) : (
-            <>
-              <span className="font-medium text-pool-navy tabular-nums">{formatPrice(pool.price)}</span>
-              <span className={up ? 'text-emerald-700' : 'text-rose-700'}>
-                {up ? '+' : '−'}
-                {Math.abs(pool.change24h ?? 0).toFixed(2)}%
-              </span>
-              <span>24h</span>
-            </>
-          )}
-        </p>
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+          <p className="flex flex-wrap items-baseline gap-x-2 font-mono text-[12px] text-pool-muted">
+            Price
+            {pool.price === undefined ? (
+              <span>—</span>
+            ) : (
+              <>
+                <span className="font-medium text-pool-navy tabular-nums">{formatPrice(pool.price)}</span>
+                <span className={up ? 'text-emerald-700' : 'text-rose-700'}>
+                  {up ? '+' : '−'}
+                  {Math.abs(pool.change24h ?? 0).toFixed(2)}%
+                </span>
+                <span>24h</span>
+              </>
+            )}
+          </p>
+          <div className="ml-auto">
+            <CompareCheck pool={pool} on={comparing} onToggle={onCompare} />
+          </div>
+        </div>
 
         {/* Pinned to the bottom so buttons line up across a row of cards */}
         <div className="mt-auto pt-5">
@@ -223,6 +236,8 @@ export default function Pools() {
   const [sort, setSort] = useState<Sort>('live')
   const [query, setQuery] = useState('')
   const [showAll, setShowAll] = useState(false)
+  const area = useRef<HTMLElement>(null)
+  const compare = useCompare(pools)
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -252,7 +267,7 @@ export default function Pools() {
   const liveCount = pools.filter((p) => p.live).length
 
   return (
-    <section id="pools" className="bg-sky px-4 py-14 sm:px-5 sm:py-20 md:py-28">
+    <section ref={area} id="pools" className="bg-sky px-4 py-14 sm:px-5 sm:py-20 md:py-28">
       <div className="mx-auto max-w-6xl">
         <div className="mb-8 flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <SectionTitle
@@ -331,7 +346,14 @@ export default function Pools() {
         <motion.div layout className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5">
           <AnimatePresence mode="popLayout">
             {visible.map((p, i) => (
-              <PoolCard key={p.symbol} pool={p} index={i + 1} trending={trending.has(p.symbol)} />
+              <PoolCard
+                key={p.symbol}
+                pool={p}
+                index={i + 1}
+                trending={trending.has(p.symbol)}
+                comparing={compare.has(p.symbol)}
+                onCompare={() => compare.toggle(p.symbol)}
+              />
             ))}
           </AnimatePresence>
         </motion.div>
@@ -346,6 +368,8 @@ export default function Pools() {
           </div>
         )}
       </div>
+
+      <CompareDock compare={compare} area={area} />
     </section>
   )
 }

@@ -76,6 +76,24 @@ body {
   border: 1px solid var(--color-pool-edge);
 }
 
+/*
+ * Floating "compare" tray. On phones it rides above the bottom bar while the
+ * bar shows (BottomNav sets html[data-bnav]) and drops to the edge when the
+ * bar slides away; on desktop there is no bar.
+ */
+.compare-tray {
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transition: bottom 0.3s ease-out;
+}
+html[data-bnav="shown"] .compare-tray {
+  bottom: calc(max(0.5rem, env(safe-area-inset-bottom)) + 7rem);
+}
+@media (prefers-reduced-motion: reduce) {
+  .compare-tray {
+    transition: none;
+  }
+}
+
 /* Moving "STAKE NOW" ticker */
 @keyframes marquee {
   to {

@@ -60,3 +60,10 @@ export function termDays(pool: Pool) {
 
 export const usd = (n: number, decimals = 2) =>
   '$' + n.toLocaleString('en-US', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })
+
+/** A coin's price: cents from $1 up, more digits below it so small coins don't read as $0.00. */
+export function formatPrice(n: number) {
+  if (n >= 1) return usd(n)
+  if (n >= 0.01) return '$' + n.toFixed(4)
+  return '$' + n.toPrecision(3)
+}

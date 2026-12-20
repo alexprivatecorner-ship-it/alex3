@@ -57,6 +57,7 @@ Git asks you to sign in to GitHub the first time. If the push is rejected becaus
 |---|---|
 | Coins, minimum and maximum amounts, lock days | `src/data/pools.ts` |
 | How the pool cards look | `src/components/Pools.tsx` |
+| The "Compare pools" tray and side-by-side panel | `src/components/Compare.tsx` (how many pools: `MAX_COMPARE` in `src/compare.ts`) |
 | Colors, fonts, background | `src/index.css` (the `@theme` block at the top) |
 | Home page sections: hero, leaderboard, features, calculator | `src/components/Overlay.tsx` |
 | Top menu and footer | `src/components/Chrome.tsx` |
@@ -77,7 +78,8 @@ Good to know:
 |---|---|
 | `src/components/HeadScene.tsx` | Home hero 3D: pearl head with a blue network (from `public/models/head.glb`), orbit rings, caged lime orbs |
 | `src/components/Scene.tsx` | The 3D isometric staking platform: tiles, pedestal with hologram, coin stacks, floating shapes |
-| `src/components/Pools.tsx` + `src/data/pools.ts` | Staking pools: 18 coins with search, filters, sorting; light blue cards with the yearly rate (LIVE or EST.), terms and an estimated-earnings box that says it is not guaranteed; edit `pools.ts` to change coins and rates |
+| `src/components/Pools.tsx` + `src/data/pools.ts` | Staking pools: 18 coins with search, filters, sorting; light blue cards with the yearly rate (LIVE or EST.), terms, an estimated-earnings box that says it is not guaranteed, and a Compare tick box; edit `pools.ts` to change coins and rates |
+| `src/components/Compare.tsx` + `src/compare.ts` | Compare pools: a "Compare" tick box on each card (up to 3), a tray at the bottom of the pools section, and a panel that puts their live rates, locks, limits and an estimate for an amount the visitor types side by side. Picks are kept for the browser tab. On phones the tray rides above the bottom bar |
 | `src/components/Character.tsx` | Low-poly people on the platform (idle animation, wave on hover) |
 | `src/components/Overlay.tsx` | The home page sections: ticker, hero (with the 3D canvas and the live price card), 3D platform, leaderboard, feature tabs, rewards calculator and the closing banner. The top bar and footer are in `Chrome.tsx` |
 | `src/index.css` | Light app theme: lilac/sky backgrounds, white cards, blue, lime and lavender accents, mono font, ticker animation; `pool-*` colours and the Inter font for the pool cards |
@@ -86,7 +88,7 @@ Good to know:
 | `src/App.tsx` | Lenis smooth scroll, the live-rates provider, and which page to show |
 | `src/router.tsx` | Tiny router for the pages (the host serves `index.html` for every path) |
 | `src/components/Chrome.tsx` | Top bar and footer. From 1024px the top bar has the full menu; below that it shows the logo, search and log in |
-| `src/components/BottomNav.tsx` | Phones and tablets (below 1024px): app-style bottom bar (Home, Pools, Stake, Leaderboard, More) and the More sheet (Calculator, News, About, Search coins, account). Hides while scrolling down and while the keyboard is open |
+| `src/components/BottomNav.tsx` | Phones and tablets (below 1024px): app-style bottom bar (Home, Pools, Stake, Leaderboard, More) and the More sheet (Calculator, News, About, Search coins, account). Hides while scrolling down and while the keyboard is open (it sets `data-bnav` on `<html>` so the compare tray can follow it) |
 | `src/sections.ts` | Home sections in menu order, which one is on screen, and "Search coins" |
 | `src/pages/News.tsx` | News page: headlines with coin filters, search, and a live market sidebar |
 | `src/pages/About.tsx` | About page: values, data sources, risks, what Stakra will never do, FAQ |

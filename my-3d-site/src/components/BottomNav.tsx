@@ -259,6 +259,16 @@ function MobileNav({ page }: { page: Page }) {
   const tapped = () => ownScroll()
 
   const hidden = keyboard || (scrollHidden && !open)
+
+  // Floating controls elsewhere (the compare tray) ride above the bar while it shows.
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.bnav = hidden ? 'hidden' : 'shown'
+    return () => {
+      delete root.dataset.bnav
+    }
+  }, [hidden])
+
   const sectionLink = (id: string) => (onHome ? '#' : '/#') + id
   const moreActive = open || MORE_PAGES.includes(page) || (onHome && section === 'Calculator')
 
