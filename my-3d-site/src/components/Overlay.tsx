@@ -343,8 +343,8 @@ function SignalCard() {
 
 const steps = [
   { n: '01', title: 'Connect', text: 'Link your wallet in one click. Your keys never leave it.' },
-  { n: '02', title: 'Stake', text: 'Pick a pool and subscribe. Funds go straight into audited contracts.' },
-  { n: '03', title: 'Earn & grow', text: 'Rewards arrive daily. Claim them or let them compound.' },
+  { n: '02', title: 'Stake', text: 'Pick a pool. ETH stakes in the app through Lido; other coins from your own wallet app.' },
+  { n: '03', title: 'Earn & grow', text: 'Rewards follow the pool’s live rate and aren’t guaranteed. With Lido, your stETH balance grows daily.' },
 ]
 
 function Platform() {
@@ -611,12 +611,12 @@ function Leaderboard() {
 const featureTabs = [
   {
     id: 'Rewards',
-    title: 'Daily rewards, paid in the coin you stake',
-    text: 'Rewards are calculated every block and paid out daily. Claim them to your wallet or auto-compound to grow your share of the pool.',
+    title: 'Rewards that follow the live rate',
+    text: 'Rewards are paid by the network you stake with, not by Stakra, and they move with each pool’s live rate. With Lido, your stETH balance grows daily. Rates are never guaranteed.',
     cards: [
-      { k: 'Payout', v: 'Every 24h' },
+      { k: 'Paid by', v: 'The network' },
       { k: 'Rates', v: 'Live, updated 5 min' },
-      { k: 'Auto-compound', v: 'On / off' },
+      { k: 'Guarantee', v: 'None' },
     ],
   },
   {
