@@ -1,10 +1,12 @@
-import { Suspense, lazy, useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react'
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, useTransform } from 'framer-motion'
 import { useInView } from '../hooks/useInView'
+import { useNow } from '../hooks/useNow'
 import Pools from './Pools'
 import { pools as poolList } from '../data/pools'
-import { timeAgo, useLivePools } from '../live/rates'
+import { timeAgo, useLivePools, type LivePool } from '../live/rates'
 import { useLiveTicker } from '../live/ticker'
+import { movedSince } from '../live/trail'
 import { navigate } from '../router'
 import { Chip, CoinIcon, LiveTag, LogoMark, Reveal, SectionTitle, SlideButton, Sparkline } from './ui'
 
@@ -18,13 +20,104 @@ const PlatformCanvas = lazy(() => import('./PlatformCanvas'))
 /* ------------------------------------------------------------------ */
 
 function AnimatedNumber({ value, prefix = '', suffix = '', digits = 2 }: { value: number; prefix?: string; suffix?: string; digits?: number }) {
+  const reduce = useReducedMotion()
   const mv = useMotionValue(value)
   const text = useTransform(
     mv,
     (v) => prefix + v.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }) + suffix,
   )
-  useEffect(() => animate(mv, value, { duration: 0.6, ease: 'easeOut' }).stop, [mv, value])
+  useEffect(() => animate(mv, value, { duration: reduce ? 0 : 0.6, ease: 'easeOut' }).stop, [mv, value, reduce])
   return <motion.span>{text}</motion.span>
+}
+
+/** "▲ 0.03%" or "▼ 0.03%": how a rate moved, in percentage points. */
+function Move({ delta, className = '' }: { delta: number; className?: string }) {
+  const up = delta > 0
+  return (
+    <span className={`inline-flex items-center gap-0.5 whitespace-nowrap tabular-nums ${up ? 'text-emerald-700' : 'text-rose-700'} ${className}`}>
+      <span aria-hidden className="text-[0.8em]">
+        {up ? '▲' : '▼'}
+      </span>
+      <span className="sr-only">{up ? 'up ' : 'down '}</span>
+      {Math.abs(delta).toFixed(2)}%
+    </span>
+  )
+}
+
+/** How much a live rate just moved, while the page is open. Clears itself after a few seconds. */
+function useRateFlash(apy: number) {
+  const last = useRef(apy)
+  const [delta, setDelta] = useState(0)
+  useEffect(() => {
+    const d = Math.round((apy - last.current) * 100) / 100
+    last.current = apy
+    if (!d) return
+    setDelta(d)
+    const t = setTimeout(() => setDelta(0), 12_000)
+    return () => clearTimeout(t)
+  }, [apy])
+  return delta
+}
+
+/**
+ * Hero card: the best live rate. Real rates move slowly (the Cosmos Hub one by
+ * a few hundredths of a percent every several minutes), so each change rolls
+ * in with its direction, and a line under it says how the rate moved since this
+ * browser last looked. Only real readings: nothing here wiggles on its own.
+ */
+function RateCard({ pool }: { pool: LivePool }) {
+  const reduce = useReducedMotion()
+  const { updatedAt } = useLivePools()
+  const now = useNow(30_000)
+  const flash = useRateFlash(pool.apy)
+  const move = useMemo(() => movedSince(pool.symbol, pool.apy, now), [pool.symbol, pool.apy, now])
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.8 }}
+      className="card absolute top-4 left-0 flex items-center gap-3 !rounded-2xl px-3 py-2.5"
+    >
+      <CoinIcon ticker={pool.symbol} size={32} priority />
+      <div>
+        <div className="text-[10px] text-ink/45">Est. APR · {pool.symbol}</div>
+        <div className="flex items-center gap-1.5 text-[15px] font-medium text-blue">
+          <AnimatedNumber value={pool.apy} suffix="%" />
+          <AnimatePresence>
+            {flash !== 0 && (
+              <motion.span
+                key={flash}
+                initial={reduce ? false : { opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduce ? 0 : 0.25 }}
+                className={`rounded-full px-1.5 py-px text-[10px] font-normal ${flash > 0 ? 'bg-emerald-500/15' : 'bg-rose-500/15'}`}
+              >
+                <Move delta={flash} />
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </div>
+        <div className="text-[10px] text-ink/45">
+          {move ? (
+            move.delta ? (
+              <>
+                <Move delta={move.delta} /> vs {timeAgo(move.at, now)}
+              </>
+            ) : (
+              `Same as ${timeAgo(move.at, now)}`
+            )
+          ) : updatedAt ? (
+            `Updated ${timeAgo(updatedAt, now)}`
+          ) : (
+            'Checking…'
+          )}
+        </div>
+      </div>
+      <Chip on>Live</Chip>
+    </motion.div>
+  )
 }
 
 /** $15.02B, $586.3M, $45.2K */
@@ -124,11 +217,13 @@ function Hero() {
             </a>
           </Reveal>
           <Reveal delay={0.35} className="mt-8 grid max-w-md grid-cols-3 gap-2 sm:mt-10">
-            {[
-              ['Coins', String(pools.length)],
-              ['Live rates', live.length ? String(live.length) : '—'],
-              ['Top live APY', best ? `${best.apy.toFixed(2)}%` : '—'],
-            ].map(([k, v]) => (
+            {(
+              [
+                ['Coins', String(pools.length)],
+                ['Live rates', live.length ? String(live.length) : '—'],
+                ['Top live APY', best ? <AnimatedNumber value={best.apy} suffix="%" /> : '—'],
+              ] as const
+            ).map(([k, v]) => (
               <div key={k} className="rounded-2xl bg-white/70 px-3 py-3">
                 <div className="text-lg font-medium">{v}</div>
                 <div className="text-[10px] text-ink/45">{k}</div>
@@ -146,21 +241,8 @@ function Hero() {
             </Suspense>
           </div>
 
-          {best && (
-            <motion.div
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.8 }}
-              className="card absolute top-4 left-0 flex items-center gap-3 !rounded-2xl px-3 py-2.5"
-            >
-              <CoinIcon ticker={best.symbol} size={32} priority />
-              <div>
-                <div className="text-[10px] text-ink/45">Est. APR · {best.symbol}</div>
-                <div className="text-[15px] font-medium text-blue">{best.apy.toFixed(2)}%</div>
-              </div>
-              <Chip on>Live</Chip>
-            </motion.div>
-          )}
+          {/* Keyed by coin: when another coin takes the top spot, its card starts fresh. */}
+          {best && <RateCard key={best.symbol} pool={best} />}
 
           <motion.div
             initial={{ opacity: 0, y: 24 }}

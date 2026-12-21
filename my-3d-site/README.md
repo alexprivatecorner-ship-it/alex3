@@ -100,6 +100,8 @@ Good to know:
 | `src/components/HeroCanvas.tsx`, `PlatformCanvas.tsx` | The two 3D canvases, lazy-loaded and paused when off screen |
 | `src/scroll.ts` | Scroll progress (0–1) that turns the 3D platform, and scrolling to a section from code |
 | `src/overlay.ts` | The Back button for the More sheet and the Compare panel: opening one adds a history entry and Back closes it, and the page and keyboard focus stay where they were, even when the address ends in `#pools` |
+| `src/live/trail.ts` | Past live rates this browser has seen (a week, in localStorage), for the hero card's "▲ 0.03% vs 5 h ago" line |
+| `src/hooks/useNow.ts` | The current time, updated every few seconds, so "5 min ago" labels stay right |
 
 ## Performance
 
@@ -116,6 +118,7 @@ The 3D code loads in separate chunks after the page text; the platform scene loa
 - **APY** from [DefiLlama Yields](https://defillama.com/yields): one request per pool that has `llama` set in `src/data/pools.ts` (8 coins today: USDT, USDC, ETH, SOL, BNB, AVAX, DOT, POL). Cards show a LIVE tag, the source and a 30-day trend line.
 - **APR for Cosmos chains** from [cosmos.directory](https://cosmos.directory): one request per pool that has `cosmos` set (ATOM, TIA, INJ). This is the network staking APR before the validator's fee, with no trend line or TVL, so these coins are not on the leaderboard.
 - **Price and 24h change** from CoinGecko for every coin.
+- **The hero rate card** shows the highest live rate. Real rates move slowly: the Cosmos Hub rate shifts by a few hundredths of a percent about every 7 minutes, up or down. When a refresh brings a new value, the number rolls to it with a ▲/▼ chip for the change. `src/live/trail.ts` keeps each real reading in the visitor's browser for a week, so the line under the number can say how the rate moved since they last looked ("▲ 0.03% vs 5 h ago"). Rates are checked again as soon as the visitor comes back to the tab, if the last check is over 5 minutes old. Nothing moves on its own: every change shown is a real reading.
 - **Every second, on the home page card** (`src/live/ticker.ts`): the chosen coin's 24h price change, price and volume from Binance's public market-data WebSocket (`data-stream.binance.vision`, no key), and its last 7 daily closes (`data-api.binance.vision`) for the bars; today's bar follows the live price. The socket is closed while the card is off screen or the tab is hidden. If Binance can't be reached, the card shows CoinGecko's 24h change and says it is delayed.
 
 Coins without a live source keep the `apy` estimate in `pools.ts` and show EST. Results are cached for 10 minutes and refreshed every 5 minutes; if an API fails, the last good values or the estimates are used. To give another coin a live rate, find its pool on DefiLlama Yields and add `llama: { pool: '<id>', label: '<name>' }`.

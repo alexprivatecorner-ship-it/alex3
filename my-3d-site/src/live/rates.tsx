@@ -1,6 +1,7 @@
 /* eslint-disable react-refresh/only-export-components */
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { pools as basePools, type Pool } from '../data/pools'
+import { recordTrail } from './trail'
 
 /**
  * Live staking rates and prices.
@@ -166,13 +167,30 @@ export function LiveRatesProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // When the newest snapshot was taken, for the check below.
+  const lastAt = useRef(snap?.at ?? 0)
+  useEffect(() => {
+    if (snap) lastAt.current = snap.at
+    // Keep each real reading, so a card can say how a rate moved since the visitor last looked.
+    if (!snap) return
+    const rates: Record<string, number> = {}
+    for (const [symbol, a] of Object.entries(snap.apy)) rates[symbol] = Math.round(a.apy * 100) / 100
+    recordTrail(rates, snap.at)
+  }, [snap])
+
   useEffect(() => {
     // Skip the first request when the cache is still fresh.
     const first = readCache() ? undefined : setTimeout(load, 0)
     const id = setInterval(load, REFRESH_MS)
+    // Back on the tab after a while (a phone resuming it, say): look again now, not at the next tick.
+    const onShow = () => {
+      if (document.visibilityState === 'visible' && lastAt.current && Date.now() - lastAt.current > REFRESH_MS) load()
+    }
+    document.addEventListener('visibilitychange', onShow)
     return () => {
       if (first) clearTimeout(first)
       clearInterval(id)
+      document.removeEventListener('visibilitychange', onShow)
     }
   }, [load])
 
@@ -220,11 +238,12 @@ export function trendingSymbols(pools: LivePool[]) {
     .map((p) => p.symbol)
 }
 
-/** "just now", "3 min ago", "2 h ago". */
+/** "just now", "3 min ago", "2 h ago", "3 days ago". */
 export function timeAgo(ts: number, now = Date.now()) {
   const s = Math.max(0, Math.round((now - ts) / 1000))
   if (s < 45) return 'just now'
   const m = Math.round(s / 60)
   if (m < 60) return `${m} min ago`
-  return `${Math.round(m / 60)} h ago`
+  const h = Math.round(m / 60)
+  return h < 48 ? `${h} h ago` : `${Math.round(h / 24)} days ago`
 }
