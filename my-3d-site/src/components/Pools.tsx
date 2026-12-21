@@ -184,8 +184,9 @@ function PoolCard({
               ))}
             </div>
           </div>
-          <div className="mt-2.5 font-mono text-[13px] text-pool-muted tabular-nums">
-            {(pool.apy / 365).toFixed(3)}% daily · {(pool.apy * (days / 365)).toFixed(2)}% over {days} days
+          <div className="mt-2.5 flex items-center gap-2 font-mono text-[13px] text-pool-muted tabular-nums">
+            <span>{pool.apy.toFixed(2)}% a year</span>
+            {pool.live && <span className="rounded-full bg-lime px-2 py-0.5 text-[11px] font-semibold text-ink">LIVE</span>}
           </div>
           <div className="mt-2.5 font-card text-[clamp(18px,6cqw,22px)] font-bold tracking-[-0.02em] text-pool-navy tabular-nums">
             {usd(rewardFor(pool, pool.min, days))} – {usd(rewardFor(pool, pool.max, days))}
